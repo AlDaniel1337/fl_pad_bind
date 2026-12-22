@@ -1,5 +1,5 @@
 name: pad_bind
-description: "A new Flutter project."
+description: "Mapeador universal de mandos a teclado y mouse con integración de HidHide."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -32,6 +32,23 @@ dependencies:
     sdk: flutter
   material_ui: ^1.1.0
 
+  # Estado (aislado únicamente en presentation/state/bloc/)
+  flutter_bloc: ^8.1.6
+  equatable: ^2.0.5
+
+  # Capa nativa Windows + FFI (SDL2 y SendInput)
+  ffi: ^2.1.3
+  win32: ^5.5.4
+
+  # Archivos locales y selección de carpeta de perfiles JSON
+  file_picker: ^8.1.2
+  path: ^1.9.0
+  path_provider: ^2.1.4
+  uuid: ^4.5.1
+
+  # Control de ventana (para limpiar HidHide al cerrar)
+  window_manager: ^0.4.2
+
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
@@ -39,6 +56,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  bloc_test: ^9.1.7
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
