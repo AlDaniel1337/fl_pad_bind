@@ -20,6 +20,16 @@ add_executable(${BINARY_NAME} WIN32
 # that need different build settings.
 apply_standard_settings(${BINARY_NAME})
 
+# Copiar SDL2.dll automáticamente junto a padbind.exe en cada compilación
+set(SDL2_DLL "${CMAKE_SOURCE_DIR}/../third_party/sdl2/SDL2.dll")
+
+add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${SDL2_DLL}"
+    "$<TARGET_FILE_DIR:${BINARY_NAME}>/SDL2.dll"
+  COMMENT "Copiando SDL2.dll al directorio de salida..."
+)
+
 # Add preprocessor definitions for the build version.
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION=\"${FLUTTER_VERSION}\"")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MAJOR=${FLUTTER_VERSION_MAJOR}")
