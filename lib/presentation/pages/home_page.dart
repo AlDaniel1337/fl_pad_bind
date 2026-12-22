@@ -1,0 +1,162 @@
+import 'package:material_ui/material_ui.dart';
+import '../contracts/mapper_view_model.dart';
+import '../widgets/binding_row.dart';
+import '../widgets/mode_switcher.dart';
+
+class HomePage extends StatelessWidget {
+  const HomePage({
+    super.key,
+    required this.state,
+    required this.callbacks,
+  });
+
+  final MapperViewState state;
+  final MapperViewCallbacks callbacks;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildTopBar(context),
+            const SizedBox(height: 12),
+            Center(
+              child: ModeSwitcher(
+                currentMode: state.viewMode,
+                onChanged: callbacks.onChangeViewMode,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (state.captureStatus != CaptureStatus.idle)
+              _buildCaptureBanner(context),
+            const SizedBox(height: 8),
+            Expanded(child: _buildActiveView(context)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopBar(BuildContext context) {
+    final profileLabel = state.hasUnsavedChanges
+        ? '${state.activeProfileName} *'
+        : state.activeProfileName;
+
+    return Row(
+      children: [
+        ActionChip(
+          avatar: const Icon(Icons.folder_outlined, size: 16),
+          label: Text(profileLabel),
+          onPressed: callbacks.onOpenProfiles,
+        ),
+        const SizedBox(width: 8),
+        IconButton(
+          tooltip: 'Guardar perfil',
+          icon: const Icon(Icons.save_outlined),
+          onPressed: callbacks.onSaveProfile,
+        ),
+        const Spacer(),
+        Row(
+          children: [
+            const Text('HidHide', style: TextStyle(fontSize: 12)),
+            Switch(
+              value: state.isHidHideEnabled,
+              onChanged: callbacks.onToggleHidHide,
+            ),
+          ],
+        ),
+        const SizedBox(width: 8),
+        Row(
+          children: [
+            const Text('Mapeo', style: TextStyle(fontSize: 12)),
+            Switch(
+              value: state.isMappingEnabled,
+              onChanged: callbacks.onToggleMapping,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCaptureBanner(BuildContext context) {
+    final text = state.captureStatus == CaptureStatus.listeningKey
+        ? 'Presiona una tecla en el teclado...'
+        : 'Presiona un botón en el mando...';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 12),
+          Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+          const Spacer(),
+          TextButton(
+            onPressed: callbacks.onCancelBind,
+            child: const Text('Cancelar'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActiveView(BuildContext context) {
+    switch (state.viewMode) {
+      case AppViewMode.compact:
+        return _buildCompactView();
+      case AppViewMode.extended:
+        return const Center(
+          child: Text('Vista extendida: Teclado virtual (siguiente paso)'),
+        );
+      case AppViewMode.gamepad:
+        return const Center(
+          child: Text('Vista mando: Re-mapeo físico -> virtual (siguiente paso)'),
+        );
+    }
+  }
+
+  Widget _buildCompactView() {
+    final keyboardItems =
+        state.bindings.where((b) => !b.isGamepadRemap).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          onPressed: callbacks.onStartQuickBind,
+          icon: const Icon(Icons.add),
+          label: const Text('Mapear tecla -> botón'),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: keyboardItems.isEmpty
+              ? const Center(child: Text('Aún no hay teclas mapeadas.'))
+              : ListView.builder(
+                  itemCount: keyboardItems.length,
+                  itemBuilder: (context, index) {
+                    final item = keyboardItems[index];
+                    return BindingRow(
+                      item: item,
+                      onEdit: () => callbacks.onEditBinding(item.id),
+                      onDelete: () => callbacks.onDeleteBinding(item.id),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
