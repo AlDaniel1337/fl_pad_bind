@@ -1,13 +1,19 @@
+
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../data/datasources/sdl2_input_ds.dart';
+import '../../../data/datasources/win32_send_input_ds.dart';
 import '../../contracts/mapper_view_model.dart';
 import 'mapper_event.dart';
 import 'mapper_state.dart';
 
 class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
-  MapperBloc({Sdl2InputDataSource? sdlInput})
-      : _sdlInput = sdlInput ?? Sdl2InputDataSource(),
+  MapperBloc({
+    Sdl2InputDataSource? sdlInput,
+    Win32SendInputDataSource? sendInput,
+  })  : _sdlInput = sdlInput ?? Sdl2InputDataSource(),
+        _sendInput = sendInput ?? Win32SendInputDataSource(),
         super(
           const MapperBlocState(
             viewState: MapperViewState(
@@ -16,32 +22,8 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
               bindings: [
                 BindingRowItem(
                   id: 'b_jump',
-                  sourceLabel: 'A',
+                  sourceLabel: 'south',
                   targetLabel: 'SPACE',
-                  isGamepadRemap: false,
-                ),
-                BindingRowItem(
-                  id: 'b_w',
-                  sourceLabel: 'LS↑',
-                  targetLabel: 'W',
-                  isGamepadRemap: false,
-                ),
-                BindingRowItem(
-                  id: 'b_a',
-                  sourceLabel: 'LS←',
-                  targetLabel: 'A',
-                  isGamepadRemap: false,
-                ),
-                BindingRowItem(
-                  id: 'b_s',
-                  sourceLabel: 'LS↓',
-                  targetLabel: 'S',
-                  isGamepadRemap: false,
-                ),
-                BindingRowItem(
-                  id: 'b_d',
-                  sourceLabel: 'LS→',
-                  targetLabel: 'D',
                   isGamepadRemap: false,
                 ),
                 BindingRowItem(
@@ -62,11 +44,26 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<BindingDeleted>(_onBindingDeleted);
     on<ProfileSaved>(_onProfileSaved);
     on<GamepadPolled>(_onGamepadPolled);
+
     _startPolling();
   }
 
   final Sdl2InputDataSource _sdlInput;
+  final Win32SendInputDataSource _sendInput;
+
   Timer? _pollTimer;
+
+  /// Estado previo del mando para detectar transiciones.
+  Set<String> _previousPressedButtons = {};
+
+  void _startPolling() {
+    _sdlInput.init();
+
+    _pollTimer = Timer.periodic(
+      const Duration(milliseconds: 16),
+      (_) => add(GamepadPolled(_sdlInput.poll())),
+    );
+  }
 
   void _onViewModeChanged(
     ViewModeChanged event,
@@ -79,6 +76,10 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     MappingToggled event,
     Emitter<MapperBlocState> emit,
   ) {
+    if (!event.enabled) {
+      _releaseAllHeldKeys();
+    }
+
     emit(state.copyWith(isMappingEnabled: event.enabled));
   }
 
@@ -118,7 +119,6 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     );
   }
 
-  // Save profile
   void _onProfileSaved(
     ProfileSaved event,
     Emitter<MapperBlocState> emit,
@@ -126,48 +126,100 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     emit(state.copyWith(hasUnsavedChanges: false));
   }
 
-  // SDL2 polling
-  void _startPolling() {
-    _sdlInput.init();
-
-    _pollTimer = Timer.periodic(
-      const Duration(milliseconds: 30),
-      (_) => add(GamepadPolled(_sdlInput.poll())),
-    );
-  }
-
-  // Gamepad state
   void _onGamepadPolled(
     GamepadPolled event,
     Emitter<MapperBlocState> emit,
   ) {
     final pad = event.gamepad;
+    final currentButtons = pad.pressedButtons;
 
-    final currentButton =
-        pad.pressedButtons.isEmpty ? null : pad.pressedButtons.first;
+    // Inyección real de teclas.
+    if (state.viewState.isMappingEnabled &&
+        state.viewState.captureStatus == CaptureStatus.idle) {
+      final newlyPressed =
+          currentButtons.difference(_previousPressedButtons);
+
+      final newlyReleased =
+          _previousPressedButtons.difference(currentButtons);
+
+      for (final button in newlyPressed) {
+        final keys = _resolveKeysForButton(button);
+
+        if (keys.isNotEmpty) {
+          _sendInput.sendKeysDown(keys);
+        }
+      }
+
+      for (final button in newlyReleased) {
+        final keys = _resolveKeysForButton(button);
+
+        if (keys.isNotEmpty) {
+          _sendInput.sendKeysUp(keys);
+        }
+      }
+    }
+
+    _previousPressedButtons = Set<String>.from(currentButtons);
+
+    // Actualizar UI solo si cambió el mando o botón activo.
+    final firstButton =
+        currentButtons.isEmpty ? null : currentButtons.first;
 
     final nameChanged =
         pad.deviceName != state.viewState.connectedControllerName;
 
     final buttonChanged =
-        currentButton != state.viewState.activePressedButton;
+        firstButton != state.viewState.activePressedButton;
 
-    // Evitar emisiones innecesarias
     if (!nameChanged && !buttonChanged) return;
 
     emit(
       state.copyWith(
         connectedControllerName:
             pad.isConnected ? pad.deviceName : 'Sin mando',
-        activePressedButton: currentButton,
-        clearPressedButton: currentButton == null,
+        activePressedButton: firstButton,
+        clearPressedButton: firstButton == null,
       ),
     );
+  }
+
+  /// Convierte un botón físico en una lista de teclas.
+  /// Ejemplo: CTRL+C -> ['ctrl', 'c'].
+  List<String> _resolveKeysForButton(String buttonCode) {
+    final normalized = buttonCode.toLowerCase();
+
+    for (final item in state.viewState.bindings) {
+      if (item.isGamepadRemap) continue;
+
+      if (item.sourceLabel.toLowerCase() == normalized) {
+        return item.targetLabel
+            .split('+')
+            .map((k) => k.trim().toLowerCase())
+            .where((k) => k.isNotEmpty)
+            .toList();
+      }
+    }
+
+    return const [];
+  }
+
+  /// Libera todas las teclas que el Bloc mantiene presionadas.
+  void _releaseAllHeldKeys() {
+    for (final button in _previousPressedButtons) {
+      final keys = _resolveKeysForButton(button);
+
+      if (keys.isNotEmpty) {
+        _sendInput.sendKeysUp(keys);
+      }
+    }
+
+    _previousPressedButtons.clear();
   }
 
   @override
   Future<void> close() {
     _pollTimer?.cancel();
+    _releaseAllHeldKeys();
     _sdlInput.dispose();
 
     return super.close();
