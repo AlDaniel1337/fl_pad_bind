@@ -20,6 +20,8 @@ class MapperBlocState extends Equatable {
     List<BindingRowItem>? bindings,
     String? activePressedButton,
     bool clearPressedButton = false,
+    bool clearPendingKey = false,
+    String? pendingKeyLabel,
   }) {
     return MapperBlocState(
       viewState: MapperViewState(
@@ -32,6 +34,7 @@ class MapperBlocState extends Equatable {
         captureStatus: captureStatus ?? viewState.captureStatus,
         bindings: bindings ?? viewState.bindings,
         activePressedButton: clearPressedButton ? null : (activePressedButton ?? viewState.activePressedButton),
+        pendingKeyLabel: clearPendingKey ? null : (pendingKeyLabel ?? viewState.pendingKeyLabel),
       ),
     );
   }
@@ -47,5 +50,6 @@ class MapperBlocState extends Equatable {
         viewState.captureStatus,
         viewState.bindings,
         viewState.activePressedButton,
+        viewState.pendingKeyLabel,
       ];
 }

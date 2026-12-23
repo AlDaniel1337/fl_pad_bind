@@ -25,8 +25,9 @@ class BlocMapperAdapter extends StatelessWidget {
       onSaveProfile: () => bloc.add(const ProfileSaved()),
       onStartQuickBind: () => bloc.add(const QuickBindStarted()),
       onCancelBind: () => bloc.add(const BindCancelled()),
-      onEditBinding: (_) => bloc.add(const QuickBindStarted()),
+      onEditBinding: (keyOrId) => bloc.add(KeyCaptured(keyOrId)),
       onDeleteBinding: (id) => bloc.add(BindingDeleted(id)),
+      onKeyCaptured: (keyLabel) => bloc.add(KeyCaptured(keyLabel)),
     );
 
     return BlocBuilder<MapperBloc, MapperBlocState>(

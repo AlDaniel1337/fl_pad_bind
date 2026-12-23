@@ -44,6 +44,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<BindingDeleted>(_onBindingDeleted);
     on<ProfileSaved>(_onProfileSaved);
     on<GamepadPolled>(_onGamepadPolled);
+    on<KeyCaptured>(_onKeyCaptured);
 
     _startPolling();
   }
@@ -95,14 +96,37 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     QuickBindStarted event,
     Emitter<MapperBlocState> emit,
   ) {
-    emit(state.copyWith(captureStatus: CaptureStatus.listeningKey));
+    _releaseAllHeldKeys();
+    emit(
+      state.copyWith(
+        captureStatus: CaptureStatus.listeningKey,
+        clearPendingKey: true,
+      ),
+    );
+  }
+
+  void _onKeyCaptured(
+    KeyCaptured event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        captureStatus: CaptureStatus.listeningButton,
+        pendingKeyLabel: event.keyLabel.toUpperCase(),
+      ),
+    );
   }
 
   void _onBindCancelled(
     BindCancelled event,
     Emitter<MapperBlocState> emit,
   ) {
-    emit(state.copyWith(captureStatus: CaptureStatus.idle));
+    emit(
+      state.copyWith(
+        captureStatus: CaptureStatus.idle,
+        clearPendingKey: true,
+      ),
+    );
   }
 
   void _onBindingDeleted(
@@ -141,13 +165,49 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     final pad = event.gamepad;
     final currentButtons = pad.pressedButtons;
 
-    // Inyección real de teclas.
+    final newlyPressed = currentButtons.difference(_previousPressedButtons);
+    final newlyReleased = _previousPressedButtons.difference(currentButtons);
+
+    // 1. Paso 2 de captura: AFUERA del if de isMappingEnabled / idle
+    if (state.viewState.captureStatus == CaptureStatus.listeningButton &&
+        newlyPressed.isNotEmpty) {
+      final chosenButton = newlyPressed.first;
+      final keyLabel = state.viewState.pendingKeyLabel ?? 'SPACE';
+
+      _releaseKeysForButton(chosenButton);
+
+      final updatedBindings = List<BindingRowItem>.from(state.viewState.bindings)
+        ..removeWhere(
+          (b) =>
+              !b.isGamepadRemap &&
+              (b.sourceLabel.toLowerCase() == chosenButton.toLowerCase() ||
+                  b.targetLabel.toLowerCase() == keyLabel.toLowerCase()),
+        )
+        ..add(
+          BindingRowItem(
+            id: 'b_${chosenButton}_${DateTime.now().millisecondsSinceEpoch}',
+            sourceLabel: chosenButton,
+            targetLabel: keyLabel,
+            isGamepadRemap: false,
+          ),
+        );
+
+      _previousPressedButtons = Set<String>.from(currentButtons);
+
+      emit(
+        state.copyWith(
+          bindings: updatedBindings,
+          captureStatus: CaptureStatus.idle,
+          clearPendingKey: true,
+          hasUnsavedChanges: true,
+        ),
+      );
+      return;
+    }
+
+    // 2. Inyección real de teclas (solo cuando Mapeo está ON y no se está capturando)
     if (state.viewState.isMappingEnabled &&
         state.viewState.captureStatus == CaptureStatus.idle) {
-
-      final newlyPressed = currentButtons.difference(_previousPressedButtons);
-      final newlyReleased = _previousPressedButtons.difference(currentButtons);
-
       for (final button in newlyPressed) {
         final keys = _resolveKeysForButton(button);
         if (keys.isNotEmpty) {
@@ -166,13 +226,11 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
 
     _previousPressedButtons = Set<String>.from(currentButtons);
 
-    // Actualizar UI solo si cambió el mando o botón activo.
+    // 3. Actualizar UI solo si cambió el mando o botón activo
     final firstButton =
         currentButtons.isEmpty ? null : currentButtons.first;
-
     final nameChanged =
         pad.deviceName != state.viewState.connectedControllerName;
-
     final buttonChanged =
         firstButton != state.viewState.activePressedButton;
 
@@ -216,14 +274,14 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     }
   }
 
-/// Libera todas las teclas que el Bloc mantiene presionadas.
-void _releaseAllHeldKeys() {
-  for (final keys in _activeHeldKeys.values) {
-    if (keys.isNotEmpty) _sendInput.sendKeysUp(keys);
+  /// Libera todas las teclas que el Bloc mantiene presionadas.
+  void _releaseAllHeldKeys() {
+    for (final keys in _activeHeldKeys.values) {
+      if (keys.isNotEmpty) _sendInput.sendKeysUp(keys);
+    }
+    _activeHeldKeys.clear();
+    _previousPressedButtons.clear();
   }
-  _activeHeldKeys.clear();
-  _previousPressedButtons.clear();
-}
 
   @override
   Future<void> close() {

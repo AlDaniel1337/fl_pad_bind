@@ -41,3 +41,8 @@ final class GamepadPolled extends MapperEvent {
   const GamepadPolled(this.gamepad);
   final GamepadState gamepad;
 }
+
+final class KeyCaptured extends MapperEvent {
+  const KeyCaptured(this.keyLabel);
+  final String keyLabel;
+}

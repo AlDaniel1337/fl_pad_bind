@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_bind/presentation/widgets/gamepad_remap_view.dart';
 import 'package:pad_bind/presentation/widgets/virtual_keyboard_widget.dart';
@@ -17,29 +18,51 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildTopBar(context),
-            const SizedBox(height: 12),
+    return KeyboardListener(
+      focusNode: FocusNode()..requestFocus(),
+      autofocus: true,
+      onKeyEvent: (event) {
+        if (event is! KeyDownEvent) return;
+        if (state.captureStatus != CaptureStatus.listeningKey) return;
 
-            Center(
-              child: ModeSwitcher(
-                currentMode: state.viewMode,
-                onChanged: callbacks.onChangeViewMode,
+        // Permitir cancelar con ESC
+        if (event.logicalKey == LogicalKeyboardKey.escape) {
+          callbacks.onCancelBind();
+          return;
+        }
+
+        final label = event.logicalKey.keyLabel.isNotEmpty
+            ? event.logicalKey.keyLabel
+            : event.logicalKey.debugName ?? '';
+
+        if (label.isNotEmpty) {
+          callbacks.onKeyCaptured(label.toUpperCase());
+        }
+      },
+      child: Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildTopBar(context),
+              const SizedBox(height: 12),
+      
+              Center(
+                child: ModeSwitcher(
+                  currentMode: state.viewMode,
+                  onChanged: callbacks.onChangeViewMode,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-
-            if (state.captureStatus != CaptureStatus.idle)
-              _buildCaptureBanner(context),
-            const SizedBox(height: 8),
-
-            Expanded(child: _buildActiveView(context)),
-          ],
+              const SizedBox(height: 12),
+      
+              if (state.captureStatus != CaptureStatus.idle)
+                _buildCaptureBanner(context),
+              const SizedBox(height: 8),
+      
+              Expanded(child: _buildActiveView(context)),
+            ],
+          ),
         ),
       ),
     );
@@ -108,8 +131,8 @@ class HomePage extends StatelessWidget {
 
   Widget _buildCaptureBanner(BuildContext context) {
     final text = state.captureStatus == CaptureStatus.listeningKey
-        ? 'Presiona una tecla en el teclado...'
-        : 'Presiona un botón en el mando...';
+      ? 'Paso 1/2: Presiona una tecla en el teclado (ESC para cancelar)...'
+      : 'Paso 2/2: Tecla [${state.pendingKeyLabel}] lista — presiona un botón en el mando...';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),

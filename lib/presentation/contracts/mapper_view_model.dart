@@ -37,11 +37,24 @@ class BindingRowItem {
 
 ///: Snapshot inmutable de lo que la UI necesita pintar.
 class MapperViewState {
+
+  final AppViewMode viewMode;
+  final String activeProfileName;
+  final String? connectedControllerName;
+  final String? activePressedButton;
+  final String? pendingKeyLabel;
+  final bool isMappingEnabled;
+  final bool isHidHideEnabled;
+  final bool hasUnsavedChanges;
+  final CaptureStatus captureStatus;
+  final List<BindingRowItem> bindings;
+
   const MapperViewState({
     this.viewMode = AppViewMode.compact,
     this.activeProfileName = 'Sin perfil',
     this.connectedControllerName,
     this.activePressedButton,
+    this.pendingKeyLabel,
     this.isMappingEnabled = false,
     this.isHidHideEnabled = false,
     this.hasUnsavedChanges = false,
@@ -49,32 +62,12 @@ class MapperViewState {
     this.bindings = const [],
   });
 
-  final AppViewMode viewMode;
-  final String activeProfileName;
-  final String? connectedControllerName;
-  final String? activePressedButton;
-  final bool isMappingEnabled;
-  final bool isHidHideEnabled;
-  final bool hasUnsavedChanges;
-  final CaptureStatus captureStatus;
-  final List<BindingRowItem> bindings;
 
   bool get isControllerConnected => connectedControllerName != null;
 }
 
 ///: Callbacks puros para desacoplar las vistas de BLoC / GetX.
 class MapperViewCallbacks {
-  const MapperViewCallbacks({
-    required this.onChangeViewMode,
-    required this.onToggleMapping,
-    required this.onToggleHidHide,
-    required this.onOpenProfiles,
-    required this.onSaveProfile,
-    required this.onStartQuickBind,
-    required this.onCancelBind,
-    required this.onEditBinding,
-    required this.onDeleteBinding,
-  });
 
   final ValueChanged<AppViewMode> onChangeViewMode;
   final ValueChanged<bool> onToggleMapping;
@@ -82,7 +75,22 @@ class MapperViewCallbacks {
   final VoidCallback onOpenProfiles;
   final VoidCallback onSaveProfile;
   final VoidCallback onStartQuickBind;
+  final ValueChanged<String> onKeyCaptured;
   final VoidCallback onCancelBind;
   final ValueChanged<String> onEditBinding;
   final ValueChanged<String> onDeleteBinding;
+
+  const MapperViewCallbacks({
+    required this.onChangeViewMode,
+    required this.onToggleMapping,
+    required this.onToggleHidHide,
+    required this.onOpenProfiles,
+    required this.onSaveProfile,
+    required this.onStartQuickBind,
+    required this.onKeyCaptured,
+    required this.onCancelBind,
+    required this.onEditBinding,
+    required this.onDeleteBinding,
+  });
+
 }
