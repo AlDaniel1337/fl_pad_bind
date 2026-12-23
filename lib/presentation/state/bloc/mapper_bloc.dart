@@ -50,6 +50,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
 
   final Sdl2InputDataSource _sdlInput;
   final Win32SendInputDataSource _sendInput;
+  final Map<String, List<String>> _activeHeldKeys = {};
 
   Timer? _pollTimer;
 
@@ -107,17 +108,24 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   void _onBindingDeleted(
     BindingDeleted event,
     Emitter<MapperBlocState> emit,
-  ) {
-    final updated =
-        state.viewState.bindings.where((b) => b.id != event.id).toList();
+    ) {
+      final toDelete = state.viewState.bindings
+          .where((b) => b.id == event.id)
+          .firstOrNull;
 
-    emit(
-      state.copyWith(
-        bindings: updated,
-        hasUnsavedChanges: true,
-      ),
-    );
-  }
+      if (toDelete != null) {
+        _releaseKeysForButton(toDelete.sourceLabel.toLowerCase());
+      }
+
+      final updated = state.viewState.bindings.where((b) => b.id != event.id).toList();
+
+      emit(
+        state.copyWith(
+          bindings: updated, 
+          hasUnsavedChanges: true
+        )
+      );
+    }
 
   void _onProfileSaved(
     ProfileSaved event,
@@ -136,25 +144,22 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     // Inyección real de teclas.
     if (state.viewState.isMappingEnabled &&
         state.viewState.captureStatus == CaptureStatus.idle) {
-      final newlyPressed =
-          currentButtons.difference(_previousPressedButtons);
 
-      final newlyReleased =
-          _previousPressedButtons.difference(currentButtons);
+      final newlyPressed = currentButtons.difference(_previousPressedButtons);
+      final newlyReleased = _previousPressedButtons.difference(currentButtons);
 
       for (final button in newlyPressed) {
         final keys = _resolveKeysForButton(button);
-
         if (keys.isNotEmpty) {
           _sendInput.sendKeysDown(keys);
+          _activeHeldKeys[button] = keys;
         }
       }
 
       for (final button in newlyReleased) {
-        final keys = _resolveKeysForButton(button);
-
-        if (keys.isNotEmpty) {
-          _sendInput.sendKeysUp(keys);
+        final heldKeys = _activeHeldKeys.remove(button);
+        if (heldKeys != null && heldKeys.isNotEmpty) {
+          _sendInput.sendKeysUp(heldKeys);
         }
       }
     }
@@ -203,18 +208,22 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     return const [];
   }
 
-  /// Libera todas las teclas que el Bloc mantiene presionadas.
-  void _releaseAllHeldKeys() {
-    for (final button in _previousPressedButtons) {
-      final keys = _resolveKeysForButton(button);
-
-      if (keys.isNotEmpty) {
-        _sendInput.sendKeysUp(keys);
-      }
+  /// Libera las teclas asociadas a un botón específico.
+  void _releaseKeysForButton(String buttonCode) {
+    final heldKeys = _activeHeldKeys.remove(buttonCode.toLowerCase());
+    if (heldKeys != null && heldKeys.isNotEmpty) {
+      _sendInput.sendKeysUp(heldKeys);
     }
-
-    _previousPressedButtons.clear();
   }
+
+/// Libera todas las teclas que el Bloc mantiene presionadas.
+void _releaseAllHeldKeys() {
+  for (final keys in _activeHeldKeys.values) {
+    if (keys.isNotEmpty) _sendInput.sendKeysUp(keys);
+  }
+  _activeHeldKeys.clear();
+  _previousPressedButtons.clear();
+}
 
   @override
   Future<void> close() {
