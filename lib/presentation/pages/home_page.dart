@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_bind/presentation/widgets/virtual_keyboard_widget.dart';
 import '../contracts/mapper_view_model.dart';
 import '../widgets/binding_row.dart';
 import '../widgets/mode_switcher.dart';
@@ -117,10 +118,13 @@ class HomePage extends StatelessWidget {
     switch (state.viewMode) {
       case AppViewMode.compact:
         return _buildCompactView();
+
       case AppViewMode.extended:
-        return const Center(
-          child: Text('Vista extendida: Teclado virtual (siguiente paso)'),
+        return VirtualKeyboardWidget(
+          bindings: state.bindings,
+          onKeyTap: (keyId) => callbacks.onEditBinding(keyId),
         );
+
       case AppViewMode.gamepad:
         return const Center(
           child: Text('Vista mando: Re-mapeo físico -> virtual (siguiente paso)'),
