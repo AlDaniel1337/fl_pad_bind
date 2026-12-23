@@ -41,6 +41,7 @@ class MapperViewState {
     this.viewMode = AppViewMode.compact,
     this.activeProfileName = 'Sin perfil',
     this.connectedControllerName,
+    this.activePressedButton,
     this.isMappingEnabled = false,
     this.isHidHideEnabled = false,
     this.hasUnsavedChanges = false,
@@ -51,6 +52,7 @@ class MapperViewState {
   final AppViewMode viewMode;
   final String activeProfileName;
   final String? connectedControllerName;
+  final String? activePressedButton;
   final bool isMappingEnabled;
   final bool isHidHideEnabled;
   final bool hasUnsavedChanges;

@@ -18,18 +18,20 @@ class MapperBlocState extends Equatable {
     bool? hasUnsavedChanges,
     CaptureStatus? captureStatus,
     List<BindingRowItem>? bindings,
+    String? activePressedButton,
+    bool clearPressedButton = false,
   }) {
     return MapperBlocState(
       viewState: MapperViewState(
         viewMode: viewMode ?? viewState.viewMode,
         activeProfileName: activeProfileName ?? viewState.activeProfileName,
-        connectedControllerName:
-            connectedControllerName ?? viewState.connectedControllerName,
+        connectedControllerName: connectedControllerName ?? viewState.connectedControllerName,
         isMappingEnabled: isMappingEnabled ?? viewState.isMappingEnabled,
         isHidHideEnabled: isHidHideEnabled ?? viewState.isHidHideEnabled,
         hasUnsavedChanges: hasUnsavedChanges ?? viewState.hasUnsavedChanges,
         captureStatus: captureStatus ?? viewState.captureStatus,
         bindings: bindings ?? viewState.bindings,
+        activePressedButton: clearPressedButton ? null : (activePressedButton ?? viewState.activePressedButton),
       ),
     );
   }
@@ -44,5 +46,6 @@ class MapperBlocState extends Equatable {
         viewState.hasUnsavedChanges,
         viewState.captureStatus,
         viewState.bindings,
+        viewState.activePressedButton,
       ];
 }

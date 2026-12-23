@@ -1,4 +1,5 @@
 import '../../contracts/mapper_view_model.dart';
+import '../../../domain/entities/gamepad_state.dart';
 
 sealed class MapperEvent {
   const MapperEvent();
@@ -34,4 +35,9 @@ final class BindingDeleted extends MapperEvent {
 
 final class ProfileSaved extends MapperEvent {
   const ProfileSaved();
+}
+
+final class GamepadPolled extends MapperEvent {
+  const GamepadPolled(this.gamepad);
+  final GamepadState gamepad;
 }

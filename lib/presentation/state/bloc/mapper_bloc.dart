@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../data/datasources/sdl2_input_ds.dart';
 import '../../contracts/mapper_view_model.dart';
 import 'mapper_event.dart';
 import 'mapper_state.dart';
 
 class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
-  MapperBloc()
-      : super(
+  MapperBloc({Sdl2InputDataSource? sdlInput})
+      : _sdlInput = sdlInput ?? Sdl2InputDataSource(),
+        super(
           const MapperBlocState(
             viewState: MapperViewState(
               activeProfileName: 'Shooter Genérico',
@@ -58,7 +61,12 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<BindCancelled>(_onBindCancelled);
     on<BindingDeleted>(_onBindingDeleted);
     on<ProfileSaved>(_onProfileSaved);
+    on<GamepadPolled>(_onGamepadPolled);
+    _startPolling();
   }
+
+  final Sdl2InputDataSource _sdlInput;
+  Timer? _pollTimer;
 
   void _onViewModeChanged(
     ViewModeChanged event,
@@ -101,13 +109,67 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   ) {
     final updated =
         state.viewState.bindings.where((b) => b.id != event.id).toList();
-    emit(state.copyWith(bindings: updated, hasUnsavedChanges: true));
+
+    emit(
+      state.copyWith(
+        bindings: updated,
+        hasUnsavedChanges: true,
+      ),
+    );
   }
 
+  // Save profile
   void _onProfileSaved(
     ProfileSaved event,
     Emitter<MapperBlocState> emit,
   ) {
     emit(state.copyWith(hasUnsavedChanges: false));
+  }
+
+  // SDL2 polling
+  void _startPolling() {
+    _sdlInput.init();
+
+    _pollTimer = Timer.periodic(
+      const Duration(milliseconds: 30),
+      (_) => add(GamepadPolled(_sdlInput.poll())),
+    );
+  }
+
+  // Gamepad state
+  void _onGamepadPolled(
+    GamepadPolled event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    final pad = event.gamepad;
+
+    final currentButton =
+        pad.pressedButtons.isEmpty ? null : pad.pressedButtons.first;
+
+    final nameChanged =
+        pad.deviceName != state.viewState.connectedControllerName;
+
+    final buttonChanged =
+        currentButton != state.viewState.activePressedButton;
+
+    // Evitar emisiones innecesarias
+    if (!nameChanged && !buttonChanged) return;
+
+    emit(
+      state.copyWith(
+        connectedControllerName:
+            pad.isConnected ? pad.deviceName : 'Sin mando',
+        activePressedButton: currentButton,
+        clearPressedButton: currentButton == null,
+      ),
+    );
+  }
+
+  @override
+  Future<void> close() {
+    _pollTimer?.cancel();
+    _sdlInput.dispose();
+
+    return super.close();
   }
 }

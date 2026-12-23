@@ -25,6 +25,7 @@ class HomePage extends StatelessWidget {
           children: [
             _buildTopBar(context),
             const SizedBox(height: 12),
+
             Center(
               child: ModeSwitcher(
                 currentMode: state.viewMode,
@@ -32,9 +33,11 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
+
             if (state.captureStatus != CaptureStatus.idle)
               _buildCaptureBanner(context),
             const SizedBox(height: 8),
+
             Expanded(child: _buildActiveView(context)),
           ],
         ),
@@ -55,12 +58,30 @@ class HomePage extends StatelessWidget {
           onPressed: callbacks.onOpenProfiles,
         ),
         const SizedBox(width: 8),
+
         IconButton(
           tooltip: 'Guardar perfil',
           icon: const Icon(Icons.save_outlined),
           onPressed: callbacks.onSaveProfile,
         ),
+        const SizedBox(width: 8),
+
+        Chip(
+          avatar: Icon(
+            state.isControllerConnected
+                ? Icons.sports_esports
+                : Icons.sports_esports_outlined,
+            size: 16,
+          ),
+          label: Text(
+            state.activePressedButton != null
+                ? '${state.connectedControllerName} • [${state.activePressedButton}]'
+                : (state.connectedControllerName ?? 'Buscando mando...'),
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
         const Spacer(),
+
         Row(
           children: [
             const Text('HidHide', style: TextStyle(fontSize: 12)),
@@ -71,6 +92,7 @@ class HomePage extends StatelessWidget {
           ],
         ),
         const SizedBox(width: 8),
+
         Row(
           children: [
             const Text('Mapeo', style: TextStyle(fontSize: 12)),
