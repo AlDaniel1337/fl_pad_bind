@@ -1,7 +1,6 @@
 
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pad_bind/domain/entities/gamepad_state.dart';
 
 import '../../../data/datasources/sdl2_input_ds.dart';
 import '../../../data/datasources/win32_send_input_ds.dart';
@@ -54,8 +53,6 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   final Sdl2InputDataSource _sdlInput;
   final Win32SendInputDataSource _sendInput;
   final Map<String, List<String>> _activeHeldKeys = {};
-  static const double _rightStickDeadzone = 0.15;
-  static const double _mouseSensitivity = 16.0;
   static const Map<String, String> _mouseTargets = {
     'mouse_left': 'left',
     'mouse_right': 'right',
