@@ -1,0 +1,48 @@
+import 'package:equatable/equatable.dart';
+import '../../contracts/mapper_view_model.dart';
+
+/// Estado interno de BLoC. Se traduce a MapperViewState en el adaptador.
+class MapperBlocState extends Equatable {
+  const MapperBlocState({
+    required this.viewState,
+  });
+
+  final MapperViewState viewState;
+
+  MapperBlocState copyWith({
+    AppViewMode? viewMode,
+    String? activeProfileName,
+    String? connectedControllerName,
+    bool? isMappingEnabled,
+    bool? isHidHideEnabled,
+    bool? hasUnsavedChanges,
+    CaptureStatus? captureStatus,
+    List<BindingRowItem>? bindings,
+  }) {
+    return MapperBlocState(
+      viewState: MapperViewState(
+        viewMode: viewMode ?? viewState.viewMode,
+        activeProfileName: activeProfileName ?? viewState.activeProfileName,
+        connectedControllerName:
+            connectedControllerName ?? viewState.connectedControllerName,
+        isMappingEnabled: isMappingEnabled ?? viewState.isMappingEnabled,
+        isHidHideEnabled: isHidHideEnabled ?? viewState.isHidHideEnabled,
+        hasUnsavedChanges: hasUnsavedChanges ?? viewState.hasUnsavedChanges,
+        captureStatus: captureStatus ?? viewState.captureStatus,
+        bindings: bindings ?? viewState.bindings,
+      ),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        viewState.viewMode,
+        viewState.activeProfileName,
+        viewState.connectedControllerName,
+        viewState.isMappingEnabled,
+        viewState.isHidHideEnabled,
+        viewState.hasUnsavedChanges,
+        viewState.captureStatus,
+        viewState.bindings,
+      ];
+}

@@ -1,0 +1,37 @@
+import '../../contracts/mapper_view_model.dart';
+
+sealed class MapperEvent {
+  const MapperEvent();
+}
+
+final class ViewModeChanged extends MapperEvent {
+  const ViewModeChanged(this.mode);
+  final AppViewMode mode;
+}
+
+final class MappingToggled extends MapperEvent {
+  const MappingToggled(this.enabled);
+  final bool enabled;
+}
+
+final class HidHideToggled extends MapperEvent {
+  const HidHideToggled(this.enabled);
+  final bool enabled;
+}
+
+final class QuickBindStarted extends MapperEvent {
+  const QuickBindStarted();
+}
+
+final class BindCancelled extends MapperEvent {
+  const BindCancelled();
+}
+
+final class BindingDeleted extends MapperEvent {
+  const BindingDeleted(this.id);
+  final String id;
+}
+
+final class ProfileSaved extends MapperEvent {
+  const ProfileSaved();
+}
