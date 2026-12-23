@@ -26,11 +26,6 @@ class ModeSwitcher extends StatelessWidget {
           icon: Icon(Icons.keyboard_outlined, size: 18),
           label: Text('Teclado'),
         ),
-        ButtonSegment(
-          value: AppViewMode.gamepad,
-          icon: Icon(Icons.sports_esports_outlined, size: 18),
-          label: Text('Mando'),
-        ),
       ],
       selected: {currentMode},
       onSelectionChanged: (selection) => onChanged(selection.first),

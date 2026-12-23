@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pad_bind/presentation/widgets/gamepad_remap_view.dart';
 import 'package:pad_bind/presentation/widgets/mouse_action_picker_dialog.dart';
 import 'package:pad_bind/presentation/widgets/virtual_keyboard_widget.dart';
 import '../contracts/mapper_view_model.dart';
@@ -202,13 +201,6 @@ class HomePage extends StatelessWidget {
         return VirtualKeyboardWidget(
           bindings: state.bindings,
           onKeyTap: (keyId) => callbacks.onEditBinding(keyId),
-        );
-
-      case AppViewMode.gamepad:
-        return GamepadRemapView(
-          bindings: state.bindings,
-          onSelectSourceButton: (code) => callbacks.onEditBinding(code),
-          onDeleteBinding: callbacks.onDeleteBinding,
         );
     }
   }
