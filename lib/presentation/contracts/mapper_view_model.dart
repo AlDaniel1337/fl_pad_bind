@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 enum AppViewMode {
   compact,
   extended,
-  gamepad,
 }
 
 
