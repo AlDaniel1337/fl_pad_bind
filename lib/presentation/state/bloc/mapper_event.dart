@@ -1,3 +1,5 @@
+import 'package:pad_bind/data/models/controller_profile_model.dart';
+
 import '../../contracts/mapper_view_model.dart';
 import '../../../domain/entities/gamepad_state.dart';
 
@@ -50,4 +52,34 @@ final class KeyCaptured extends MapperEvent {
 final class RightStickModeChanged extends MapperEvent {
   const RightStickModeChanged(this.mode);
   final RightStickMode mode;
+}
+
+final class ProfilesLoadRequested extends MapperEvent {
+  const ProfilesLoadRequested();
+}
+
+final class ProfileSelected extends MapperEvent {
+  const ProfileSelected(this.profile);
+  final ControllerProfileModel profile;
+}
+
+final class ProfileCreated extends MapperEvent {
+  const ProfileCreated(this.name);
+  final String name;
+}
+
+final class ProfileDeleted extends MapperEvent {
+  const ProfileDeleted(this.profile);
+  final ControllerProfileModel profile;
+}
+
+final class ProfileImported extends MapperEvent {
+  const ProfileImported(this.filePath);
+  final String filePath;
+}
+
+final class ProfileExported extends MapperEvent {
+  const ProfileExported(this.profile, this.destinationPath);
+  final ControllerProfileModel profile;
+  final String destinationPath;
 }

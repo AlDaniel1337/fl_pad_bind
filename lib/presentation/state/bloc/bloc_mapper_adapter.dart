@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pad_bind/presentation/pages/profiles_page.dart';
 import '../../contracts/mapper_view_model.dart';
 import '../../pages/home_page.dart';
 import 'mapper_bloc.dart';
@@ -18,8 +19,23 @@ class BlocMapperAdapter extends StatelessWidget {
       onToggleMapping: (enabled) => bloc.add(MappingToggled(enabled)),
       onToggleHidHide: (enabled) => bloc.add(HidHideToggled(enabled)),
       onOpenProfiles: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ventana de perfiles (siguiente paso)')),
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => BlocProvider.value(
+              value: bloc, // Pasa la instancia existente a la nueva ruta
+              child: BlocBuilder<MapperBloc, MapperBlocState>(
+                builder: (ctx, _) => ProfilesPage(
+                  profiles: bloc.profiles,
+                  activeProfileId: bloc.activeProfileId,
+                  onSelectProfile: (p) => bloc.add(ProfileSelected(p)),
+                  onCreateProfile: (name) => bloc.add(ProfileCreated(name)),
+                  onDeleteProfile: (p) => bloc.add(ProfileDeleted(p)),
+                  onImportProfile: (path) => bloc.add(ProfileImported(path)),
+                  onExportProfile: (p, dest) => bloc.add(ProfileExported(p, dest)),
+                ),
+              ),
+            ),
+          ),
         );
       },
       onSaveProfile: () => bloc.add(const ProfileSaved()),

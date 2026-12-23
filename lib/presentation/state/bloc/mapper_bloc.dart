@@ -2,6 +2,10 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:uuid/uuid.dart';
+import '../../../data/datasources/local_json_profile_ds.dart';
+import '../../../data/models/controller_profile_model.dart';
+
 import '../../../data/datasources/sdl2_input_ds.dart';
 import '../../../data/datasources/win32_send_input_ds.dart';
 import '../../contracts/mapper_view_model.dart';
@@ -12,8 +16,10 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   MapperBloc({
     Sdl2InputDataSource? sdlInput,
     Win32SendInputDataSource? sendInput,
+    LocalJsonProfileDataSource? profileStorage,
   })  : _sdlInput = sdlInput ?? Sdl2InputDataSource(),
         _sendInput = sendInput ?? Win32SendInputDataSource(),
+        _profileStorage = profileStorage ?? LocalJsonProfileDataSource(),
         super(
           const MapperBlocState(
             viewState: MapperViewState(
@@ -47,17 +53,31 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<KeyCaptured>(_onKeyCaptured);
     on<RightStickModeChanged>(_onRightStickModeChanged);
 
+    on<ProfilesLoadRequested>(_onProfilesLoadRequested);
+    on<ProfileSelected>(_onProfileSelected);
+    on<ProfileCreated>(_onProfileCreated);
+    on<ProfileDeleted>(_onProfileDeleted);
+    on<ProfileImported>(_onProfileImported);
+    on<ProfileExported>(_onProfileExported);
+
     _startPolling();
   }
 
   final Sdl2InputDataSource _sdlInput;
   final Win32SendInputDataSource _sendInput;
+  final LocalJsonProfileDataSource _profileStorage;
   final Map<String, List<String>> _activeHeldKeys = {};
   static const Map<String, String> _mouseTargets = {
     'mouse_left': 'left',
     'mouse_right': 'right',
     'mouse_middle': 'middle',
   };
+  
+  final _uuid = const Uuid();
+  String _activeProfileId = 'default';
+  List<ControllerProfileModel> _profiles = [];
+  List<ControllerProfileModel> get profiles => List.unmodifiable(_profiles);
+  String get activeProfileId => _activeProfileId;
 
   Timer? _pollTimer;
 
@@ -156,13 +176,6 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
         )
       );
     }
-
-  void _onProfileSaved(
-    ProfileSaved event,
-    Emitter<MapperBlocState> emit,
-  ) {
-    emit(state.copyWith(hasUnsavedChanges: false));
-  }
 
   void _onGamepadPolled(
     GamepadPolled event,
@@ -334,6 +347,119 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
         hasUnsavedChanges: true,
       ),
     );
+  }
+
+  Future<void> _onProfilesLoadRequested(
+    ProfilesLoadRequested event,
+    Emitter<MapperBlocState> emit,
+  ) async {
+    _profiles = await _profileStorage.loadAll();
+    if (_profiles.isEmpty) {
+      final starter = ControllerProfileModel(
+        id: _uuid.v4(),
+        name: 'Perfil Base',
+        bindings: state.viewState.bindings,
+      );
+      await _profileStorage.save(starter);
+      _profiles = [starter];
+    }
+
+    final first = _profiles.first;
+    _activeProfileId = first.id;
+    emit(
+      state.copyWith(
+        activeProfileName: first.name,
+        rightStickMode: first.rightStickMode,
+        isHidHideEnabled: first.isHidHideEnabled,
+        bindings: first.bindings,
+        hasUnsavedChanges: false,
+      ),
+    );
+  }
+
+  Future<void> _onProfileSaved(
+    ProfileSaved event,
+    Emitter<MapperBlocState> emit,
+  ) async {
+    final model = ControllerProfileModel(
+      id: _activeProfileId,
+      name: state.viewState.activeProfileName,
+      rightStickMode: state.viewState.rightStickMode,
+      isHidHideEnabled: state.viewState.isHidHideEnabled,
+      bindings: state.viewState.bindings,
+    );
+    await _profileStorage.save(model);
+    _profiles = await _profileStorage.loadAll();
+    emit(state.copyWith(hasUnsavedChanges: false));
+  }
+
+  void _onProfileSelected(
+    ProfileSelected event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    _releaseAllHeldKeys();
+    _activeProfileId = event.profile.id;
+    emit(
+      state.copyWith(
+        activeProfileName: event.profile.name,
+        rightStickMode: event.profile.rightStickMode,
+        isHidHideEnabled: event.profile.isHidHideEnabled,
+        bindings: event.profile.bindings,
+        hasUnsavedChanges: false,
+      ),
+    );
+  }
+
+  Future<void> _onProfileCreated(
+    ProfileCreated event,
+    Emitter<MapperBlocState> emit,
+  ) async {
+    final created = ControllerProfileModel(
+      id: _uuid.v4(),
+      name: event.name,
+      bindings: const [],
+    );
+    await _profileStorage.save(created);
+    _profiles = await _profileStorage.loadAll();
+    _activeProfileId = created.id;
+    emit(
+      state.copyWith(
+        activeProfileName: created.name,
+        bindings: const [],
+        hasUnsavedChanges: false,
+      ),
+    );
+  }
+
+  Future<void> _onProfileDeleted(
+    ProfileDeleted event,
+    Emitter<MapperBlocState> emit,
+  ) async {
+    await _profileStorage.deleteByProfile(event.profile);
+    _profiles = await _profileStorage.loadAll();
+    if (_profiles.isEmpty) {
+      add(const ProfilesLoadRequested());
+      return;
+    }
+    if (event.profile.id == _activeProfileId) {
+      add(ProfileSelected(_profiles.first));
+    }
+  }
+
+  Future<void> _onProfileImported(
+    ProfileImported event,
+    Emitter<MapperBlocState> emit,
+  ) async {
+    final imported = await _profileStorage.importFromFile(event.filePath);
+    _profiles = await _profileStorage.loadAll();
+    add(ProfileSelected(imported));
+  }
+
+  Future<void> _onProfileExported(
+    ProfileExported event,
+    Emitter<MapperBlocState> emit,
+  ) async {
+    await _profileStorage.exportToFile(event.profile, event.destinationPath);
   }
 
   @override
