@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import '../../../data/datasources/local_json_profile_ds.dart';
 import '../../../data/models/controller_profile_model.dart';
+import '../../../data/datasources/hid_hide_cli_ds.dart';
 
 import '../../../data/datasources/sdl2_input_ds.dart';
 import '../../../data/datasources/win32_send_input_ds.dart';
@@ -17,9 +18,11 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     Sdl2InputDataSource? sdlInput,
     Win32SendInputDataSource? sendInput,
     LocalJsonProfileDataSource? profileStorage,
+    HidHideCliDataSource? hidHide
   })  : _sdlInput = sdlInput ?? Sdl2InputDataSource(),
         _sendInput = sendInput ?? Win32SendInputDataSource(),
         _profileStorage = profileStorage ?? LocalJsonProfileDataSource(),
+        _hidHide = hidHide ?? HidHideCliDataSource(),
         super(
           const MapperBlocState(
             viewState: MapperViewState(
@@ -66,6 +69,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   final Sdl2InputDataSource _sdlInput;
   final Win32SendInputDataSource _sendInput;
   final LocalJsonProfileDataSource _profileStorage;
+  final HidHideCliDataSource _hidHide;
   final Map<String, List<String>> _activeHeldKeys = {};
   static const Map<String, String> _mouseTargets = {
     'mouse_left': 'left',
@@ -111,10 +115,16 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     emit(state.copyWith(isMappingEnabled: event.enabled));
   }
 
-  void _onHidHideToggled(
+  Future<void> _onHidHideToggled(
     HidHideToggled event,
     Emitter<MapperBlocState> emit,
-  ) {
+  ) async {
+    if (event.enabled) {
+      await _hidHide.registerCurrentAppInWhitelist();
+      await _hidHide.enableCloak();
+    } else {
+      await _hidHide.disableCloak();
+    }
     emit(state.copyWith(isHidHideEnabled: event.enabled));
   }
 
@@ -463,11 +473,12 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   }
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
     _pollTimer?.cancel();
     _releaseAllHeldKeys();
+    await _hidHide.restoreOnExit();
     _sdlInput.dispose();
-
+    
     return super.close();
   }
 }
