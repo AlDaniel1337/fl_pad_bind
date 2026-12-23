@@ -8,6 +8,20 @@ class Win32SendInputDataSource {
 
   static const int xbutton1 = 0x0001;
   static const int xbutton2 = 0x0002;
+  static const Set<int> _extendedKeys = {
+    VK_UP,
+    VK_DOWN,
+    VK_LEFT,
+    VK_RIGHT,
+    VK_INSERT,
+    VK_DELETE,
+    VK_HOME,
+    VK_END,
+    VK_PRIOR,
+    VK_NEXT,
+    VK_RCONTROL,
+    VK_RMENU,
+  };
 
   /// Presiona una tecla o combinación (ej. ["ctrl", "c"]) manteniéndola abajo.
   void sendKeysDown(List<String> keys) {
@@ -93,11 +107,17 @@ class Win32SendInputDataSource {
     final inputs = calloc<INPUT>(count);
     try {
       for (var i = 0; i < count; i++) {
+        final vk = vkCodes[i];
+        var flags = isKeyUp ? KEYEVENTF_KEYUP : 0;
+        if (_extendedKeys.contains(vk)) {
+          flags |= KEYEVENTF_EXTENDEDKEY;
+        }
+
         final ref = inputs[i];
         ref.type = INPUT_KEYBOARD;
-        ref.ki.wVk = vkCodes[i];
-        ref.ki.wScan = MapVirtualKey(vkCodes[i], MAPVK_VK_TO_VSC);
-        ref.ki.dwFlags = isKeyUp ? KEYEVENTF_KEYUP : 0;
+        ref.ki.wVk = vk;
+        ref.ki.wScan = MapVirtualKey(vk, MAPVK_VK_TO_VSC);
+        ref.ki.dwFlags = flags;
       }
       SendInput(count, inputs, ffi.sizeOf<INPUT>());
     } finally {

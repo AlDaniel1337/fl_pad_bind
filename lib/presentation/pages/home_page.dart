@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_bind/presentation/widgets/gamepad_remap_view.dart';
+import 'package:pad_bind/presentation/widgets/mouse_action_picker_dialog.dart';
 import 'package:pad_bind/presentation/widgets/virtual_keyboard_widget.dart';
 import '../contracts/mapper_view_model.dart';
 import '../widgets/binding_row.dart';
@@ -86,6 +87,38 @@ class HomePage extends StatelessWidget {
           tooltip: 'Guardar perfil',
           icon: const Icon(Icons.save_outlined),
           onPressed: callbacks.onSaveProfile,
+        ),
+        const SizedBox(width: 8),
+
+        ActionChip(
+          avatar: Icon(
+            state.rightStickMode == RightStickMode.mouse
+                ? Icons.mouse_outlined
+                : Icons.gamepad_outlined,
+            size: 16,
+          ),
+          label: Text(
+            state.rightStickMode == RightStickMode.mouse
+                ? 'R-Stick: Mouse'
+                : 'R-Stick: Mapeable',
+            style: const TextStyle(fontSize: 12),
+          ),
+          onPressed: () {
+            final nextMode = state.rightStickMode == RightStickMode.mouse
+                ? RightStickMode.mappable
+                : RightStickMode.mouse;
+            callbacks.onChangeRightStickMode(nextMode);
+          },
+        ),
+        const SizedBox(width: 8),
+
+        OutlinedButton.icon(
+          onPressed: () async {
+            final action = await MouseActionPickerDialog.show(context);
+            if (action != null) callbacks.onKeyCaptured(action);
+          },
+          icon: const Icon(Icons.mouse_outlined),
+          label: const Text('Mapear mouse'),
         ),
         const SizedBox(width: 8),
 

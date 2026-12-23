@@ -28,6 +28,7 @@ class BlocMapperAdapter extends StatelessWidget {
       onEditBinding: (keyOrId) => bloc.add(KeyCaptured(keyOrId)),
       onDeleteBinding: (id) => bloc.add(BindingDeleted(id)),
       onKeyCaptured: (keyLabel) => bloc.add(KeyCaptured(keyLabel)),
+      onChangeRightStickMode: (mode) => bloc.add(RightStickModeChanged(mode)),
     );
 
     return BlocBuilder<MapperBloc, MapperBlocState>(

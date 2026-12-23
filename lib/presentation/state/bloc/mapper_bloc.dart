@@ -1,6 +1,7 @@
 
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pad_bind/domain/entities/gamepad_state.dart';
 
 import '../../../data/datasources/sdl2_input_ds.dart';
 import '../../../data/datasources/win32_send_input_ds.dart';
@@ -45,6 +46,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<ProfileSaved>(_onProfileSaved);
     on<GamepadPolled>(_onGamepadPolled);
     on<KeyCaptured>(_onKeyCaptured);
+    on<RightStickModeChanged>(_onRightStickModeChanged);
 
     _startPolling();
   }
@@ -52,6 +54,13 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   final Sdl2InputDataSource _sdlInput;
   final Win32SendInputDataSource _sendInput;
   final Map<String, List<String>> _activeHeldKeys = {};
+  static const double _rightStickDeadzone = 0.15;
+  static const double _mouseSensitivity = 16.0;
+  static const Map<String, String> _mouseTargets = {
+    'mouse_left': 'left',
+    'mouse_right': 'right',
+    'mouse_middle': 'middle',
+  };
 
   Timer? _pollTimer;
 
@@ -163,12 +172,17 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     Emitter<MapperBlocState> emit,
   ) {
     final pad = event.gamepad;
-    final currentButtons = pad.pressedButtons;
+
+    //
+    final isRightStickMouse = state.viewState.rightStickMode == RightStickMode.mouse;
+
+    final currentButtons = isRightStickMouse
+      ? pad.pressedButtons.where((b) => !b.startsWith('rs_')).toSet()
+      : pad.pressedButtons;
 
     final newlyPressed = currentButtons.difference(_previousPressedButtons);
     final newlyReleased = _previousPressedButtons.difference(currentButtons);
 
-    // 1. Paso 2 de captura: AFUERA del if de isMappingEnabled / idle
     if (state.viewState.captureStatus == CaptureStatus.listeningButton &&
         newlyPressed.isNotEmpty) {
       final chosenButton = newlyPressed.first;
@@ -205,13 +219,12 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       return;
     }
 
-    // 2. Inyección real de teclas (solo cuando Mapeo está ON y no se está capturando)
     if (state.viewState.isMappingEnabled &&
         state.viewState.captureStatus == CaptureStatus.idle) {
       for (final button in newlyPressed) {
         final keys = _resolveKeysForButton(button);
         if (keys.isNotEmpty) {
-          _sendInput.sendKeysDown(keys);
+          _injectDown(button, keys);
           _activeHeldKeys[button] = keys;
         }
       }
@@ -219,20 +232,27 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       for (final button in newlyReleased) {
         final heldKeys = _activeHeldKeys.remove(button);
         if (heldKeys != null && heldKeys.isNotEmpty) {
-          _sendInput.sendKeysUp(heldKeys);
+          _injectUp(heldKeys);
         }
+      }
+
+      if (isRightStickMouse) {
+        const sensitivity = 18.0;
+        final dx = (pad.rightStickX.abs() > 0.12)
+            ? (pad.rightStickX * sensitivity).round()
+            : 0;
+        final dy = (pad.rightStickY.abs() > 0.12)
+            ? (pad.rightStickY * sensitivity).round()
+            : 0;
+        if (dx != 0 || dy != 0) _sendInput.sendMouseMove(dx, dy);
       }
     }
 
     _previousPressedButtons = Set<String>.from(currentButtons);
 
-    // 3. Actualizar UI solo si cambió el mando o botón activo
-    final firstButton =
-        currentButtons.isEmpty ? null : currentButtons.first;
-    final nameChanged =
-        pad.deviceName != state.viewState.connectedControllerName;
-    final buttonChanged =
-        firstButton != state.viewState.activePressedButton;
+    final firstButton   = currentButtons.isEmpty ? null : currentButtons.first;
+    final nameChanged   = pad.deviceName != state.viewState.connectedControllerName;
+    final buttonChanged = firstButton != state.viewState.activePressedButton;
 
     if (!nameChanged && !buttonChanged) return;
 
@@ -281,6 +301,42 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     }
     _activeHeldKeys.clear();
     _previousPressedButtons.clear();
+  }
+
+  void _injectDown(String button, List<String> targets) {
+    if (targets.length == 1 && _mouseTargets.containsKey(targets.first)) {
+      _sendInput.sendMouseButton(_mouseTargets[targets.first]!, isDown: true);
+    } else {
+      _sendInput.sendKeysDown(targets);
+    }
+    _activeHeldKeys[button] = targets;
+  }
+
+  void _injectUp(List<String> targets) {
+    if (targets.length == 1 && _mouseTargets.containsKey(targets.first)) {
+      _sendInput.sendMouseButton(_mouseTargets[targets.first]!, isDown: false);
+    } else {
+      _sendInput.sendKeysUp(targets);
+    }
+  }
+
+  void _onRightStickModeChanged(
+    RightStickModeChanged event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    // Si cambia a modo mouse, liberamos cualquier tecla que estuviera pegada en rs_*
+    if (event.mode == RightStickMode.mouse) {
+      for (final dir in const ['rs_up', 'rs_down', 'rs_left', 'rs_right']) {
+        _releaseKeysForButton(dir);
+      }
+    }
+
+    emit(
+      state.copyWith(
+        rightStickMode: event.mode,
+        hasUnsavedChanges: true,
+      ),
+    );
   }
 
   @override

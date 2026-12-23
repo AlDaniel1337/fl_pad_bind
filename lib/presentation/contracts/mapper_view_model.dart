@@ -18,6 +18,14 @@ enum CaptureStatus {
 
 
 
+///: Comportamiento de la palanca derecha.
+enum RightStickMode {
+  mouse,    // Movimiento automático del cursor (ideal para juegos 3D / cámara)
+  mappable, // Se comporta como 4 direcciones mapeables (rs_up, rs_down, rs_left, rs_right)
+}
+
+
+
 ///: Modelo ligero para renderizar una fila de mapeo en la UI sin depender del dominio.
 class BindingRowItem {
   const BindingRowItem({
@@ -48,6 +56,7 @@ class MapperViewState {
   final bool hasUnsavedChanges;
   final CaptureStatus captureStatus;
   final List<BindingRowItem> bindings;
+  final RightStickMode rightStickMode;
 
   const MapperViewState({
     this.viewMode = AppViewMode.compact,
@@ -60,6 +69,7 @@ class MapperViewState {
     this.hasUnsavedChanges = false,
     this.captureStatus = CaptureStatus.idle,
     this.bindings = const [],
+    this.rightStickMode = RightStickMode.mouse,
   });
 
 
@@ -79,6 +89,7 @@ class MapperViewCallbacks {
   final VoidCallback onCancelBind;
   final ValueChanged<String> onEditBinding;
   final ValueChanged<String> onDeleteBinding;
+  final ValueChanged<RightStickMode> onChangeRightStickMode;
 
   const MapperViewCallbacks({
     required this.onChangeViewMode,
@@ -91,6 +102,7 @@ class MapperViewCallbacks {
     required this.onCancelBind,
     required this.onEditBinding,
     required this.onDeleteBinding,
+    required this.onChangeRightStickMode,
   });
 
 }

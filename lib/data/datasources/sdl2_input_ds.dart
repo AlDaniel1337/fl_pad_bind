@@ -62,7 +62,11 @@ class Sdl2InputDataSource {
   }
 
   /// Actualiza SDL2 y devuelve el snapshot actual del mando.
-  GamepadState poll() {
+  /// Actualiza SDL2 y devuelve el snapshot actual del mando.
+  GamepadState poll({
+    double stickDeadzone = 0.45,
+    double triggerThreshold = 0.35,
+  }) {
     if (!_initialized && !init()) return GamepadState.disconnected;
 
     _sdl.gameControllerUpdate();
@@ -80,16 +84,39 @@ class Sdl2InputDataSource {
       }
     });
 
+    final leftX = _normalizeStick(_sdl.gameControllerGetAxis(handle, SdlAxis.leftX));
+    final leftY = _normalizeStick(_sdl.gameControllerGetAxis(handle, SdlAxis.leftY));
+    final rightX = _normalizeStick(_sdl.gameControllerGetAxis(handle, SdlAxis.rightX));
+    final rightY = _normalizeStick(_sdl.gameControllerGetAxis(handle, SdlAxis.rightY));
+    final triggerL = _normalizeTrigger(_sdl.gameControllerGetAxis(handle, SdlAxis.triggerLeft));
+    final triggerR = _normalizeTrigger(_sdl.gameControllerGetAxis(handle, SdlAxis.triggerRight));
+
+    // Gatillos como entradas digitales
+    if (triggerL >= triggerThreshold) pressed.add('left_trigger');
+    if (triggerR >= triggerThreshold) pressed.add('right_trigger');
+
+    // Palanca izquierda como 4 direcciones digitales (ideal para WASD)
+    if (leftY <= -stickDeadzone) pressed.add('ls_up');
+    if (leftY >= stickDeadzone) pressed.add('ls_down');
+    if (leftX <= -stickDeadzone) pressed.add('ls_left');
+    if (leftX >= stickDeadzone) pressed.add('ls_right');
+
+    // Palanca derecha como 4 direcciones digitales (ideal para movimientos del ratón)
+    if (rightY <= -stickDeadzone) pressed.add('rs_up');
+    if (rightY >= stickDeadzone) pressed.add('rs_down');
+    if (rightX <= -stickDeadzone) pressed.add('rs_left');
+    if (rightX >= stickDeadzone) pressed.add('rs_right');
+
     return GamepadState(
       isConnected: true,
       deviceName: _deviceName,
       pressedButtons: pressed,
-      leftStickX: _normalizeStick(_sdl.gameControllerGetAxis(handle, SdlAxis.leftX)),
-      leftStickY: _normalizeStick(_sdl.gameControllerGetAxis(handle, SdlAxis.leftY)),
-      rightStickX: _normalizeStick(_sdl.gameControllerGetAxis(handle, SdlAxis.rightX)),
-      rightStickY: _normalizeStick(_sdl.gameControllerGetAxis(handle, SdlAxis.rightY)),
-      leftTrigger: _normalizeTrigger(_sdl.gameControllerGetAxis(handle, SdlAxis.triggerLeft)),
-      rightTrigger: _normalizeTrigger(_sdl.gameControllerGetAxis(handle, SdlAxis.triggerRight)),
+      leftStickX: leftX,
+      leftStickY: leftY,
+      rightStickX: rightX,
+      rightStickY: rightY,
+      leftTrigger: triggerL,
+      rightTrigger: triggerR,
     );
   }
 

@@ -46,3 +46,8 @@ final class KeyCaptured extends MapperEvent {
   const KeyCaptured(this.keyLabel);
   final String keyLabel;
 }
+
+final class RightStickModeChanged extends MapperEvent {
+  const RightStickModeChanged(this.mode);
+  final RightStickMode mode;
+}

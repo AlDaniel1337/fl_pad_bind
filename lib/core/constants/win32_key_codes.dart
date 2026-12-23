@@ -36,6 +36,10 @@ abstract class Win32KeyCodes {
     'down': VK_DOWN,
     'left': VK_LEFT,
     'right': VK_RIGHT,
+    'arrow up': VK_UP,
+    'arrow down': VK_DOWN,
+    'arrow left': VK_LEFT,
+    'arrow right': VK_RIGHT,
 
     // Teclas de función
     'f1': VK_F1,
