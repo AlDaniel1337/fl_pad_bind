@@ -30,16 +30,6 @@ add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
   COMMENT "Copiando SDL2.dll al directorio de salida..."
 )
 
-# Copiar ViGEmClient.dll automáticamente junto a padbind.exe en cada compilación
-set(VIGEM_DLL "${CMAKE_SOURCE_DIR}/../third_party/vigem/ViGEmClient.dll")
-
-add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different
-    "${VIGEM_DLL}"
-    "$<TARGET_FILE_DIR:${BINARY_NAME}>/ViGEmClient.dll"
-  COMMENT "Copiando ViGEmClient.dll al directorio de salida..."
-)
-
 # Add preprocessor definitions for the build version.
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION=\"${FLUTTER_VERSION}\"")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MAJOR=${FLUTTER_VERSION_MAJOR}")
