@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_bind/presentation/widgets/gamepad_remap_view.dart';
 import 'package:pad_bind/presentation/widgets/virtual_keyboard_widget.dart';
 import '../contracts/mapper_view_model.dart';
 import '../widgets/binding_row.dart';
@@ -126,8 +127,10 @@ class HomePage extends StatelessWidget {
         );
 
       case AppViewMode.gamepad:
-        return const Center(
-          child: Text('Vista mando: Re-mapeo físico -> virtual (siguiente paso)'),
+        return GamepadRemapView(
+          bindings: state.bindings,
+          onSelectSourceButton: (code) => callbacks.onEditBinding(code),
+          onDeleteBinding: callbacks.onDeleteBinding,
         );
     }
   }
