@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_bind/presentation/pages/home_page/view/compact_view.dart';
 import 'package:pad_bind/presentation/widgets/confirm_action_dialog.dart';
+import 'package:pad_bind/presentation/widgets/controller_visual_map.dart';
 import 'package:pad_bind/presentation/widgets/custom_outline_button.dart';
 import 'package:pad_bind/presentation/widgets/mouse_action_picker_dialog.dart';
 import 'package:pad_bind/presentation/pages/home_page/view/virtual_keyboard_view.dart';
@@ -283,6 +284,16 @@ class HomePage extends StatelessWidget {
         return VirtualKeyboardView(
           bindings: state.bindings,
           onKeyTap: (keyId) => callbacks.onEditBinding(keyId),
+        );
+
+      case AppViewMode.visualController:
+        return ControllerVisualMap(
+          bindings: state.bindings,
+          activePressedButton: state.activePressedButton,
+          quickSwitchModifierKey: state.quickSwitchModifierKey,
+          onTapButton: (buttonCode) {
+            // Opcional: puedes disparar el flujo de captura o mostrar info
+          },
         );
     }
   }

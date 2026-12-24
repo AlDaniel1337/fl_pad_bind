@@ -8,7 +8,7 @@ class CompactView extends StatelessWidget {
   final VoidCallback onStartQuickBind;
   final void Function(String) onEditBinding;
   final void Function(String) onDeleteBinding;
-  
+
   final List<BindingRowItem> bindings;
 
   const CompactView({
@@ -42,6 +42,7 @@ class CompactView extends StatelessWidget {
                 itemCount: keyboardItems.length,
                 itemBuilder: (context, index) {
                   final item = keyboardItems[index];
+                  
                   return BindingRow(
                     item: item,
                     onEdit: () => onEditBinding(item.id),
