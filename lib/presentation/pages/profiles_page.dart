@@ -1,6 +1,10 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_bind/presentation/widgets/confirm_action_dialog.dart';
 import '../../data/models/controller_profile_model.dart';
+
+typedef DuplicateProfileCallback = void Function(ControllerProfileModel profile, String newName);
+typedef ExportProfileCallback = void Function(ControllerProfileModel profile, String destinationPath);
 
 class ProfilesPage extends StatelessWidget {
   const ProfilesPage({
@@ -12,6 +16,7 @@ class ProfilesPage extends StatelessWidget {
     required this.onDeleteProfile,
     required this.onImportProfile,
     required this.onExportProfile,
+    required this.onDuplicateProfile,
   });
 
   final List<ControllerProfileModel> profiles;
@@ -20,8 +25,8 @@ class ProfilesPage extends StatelessWidget {
   final ValueChanged<String> onCreateProfile;
   final ValueChanged<ControllerProfileModel> onDeleteProfile;
   final ValueChanged<String> onImportProfile;
-  final void Function(ControllerProfileModel profile, String destinationPath)
-      onExportProfile;
+  final ExportProfileCallback onExportProfile;
+  final DuplicateProfileCallback onDuplicateProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +94,11 @@ class ProfilesPage extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
+                          tooltip: 'Duplicar perfil',
+                          icon: const Icon(Icons.copy_outlined, size: 20),
+                          onPressed: () => _showDuplicateDialog(context, profile),
+                        ),
+                        IconButton(
                           tooltip: 'Exportar JSON',
                           icon: const Icon(Icons.download_outlined, size: 20),
                           onPressed: () => _handleExport(context, profile),
@@ -100,7 +110,16 @@ class ProfilesPage extends StatelessWidget {
                             size: 20,
                             color: Theme.of(context).colorScheme.error,
                           ),
-                          onPressed: () => onDeleteProfile(profile),
+                          onPressed: () async {
+                            final ok = await showConfirmActionDialog(
+                              context,
+                              title: 'Eliminar perfil',
+                              message: '¿Eliminar permanentemente "${profile.name}"?',
+                              confirmLabel: 'Eliminar',
+                              isDestructive: true,
+                            );
+                            if (ok) onDeleteProfile(profile);
+                          },
                         ),
                       ],
                     ),
@@ -167,6 +186,39 @@ class ProfilesPage extends StatelessWidget {
     );
     if (path != null) {
       onExportProfile(profile, path);
+    }
+  }
+
+  Future<void> _showDuplicateDialog(
+    BuildContext context,
+    ControllerProfileModel source,
+  ) async {
+    final controller = TextEditingController(text: '${source.name} (Copia)');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Duplicar perfil'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Nuevo nombre'),
+          onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+            child: const Text('Duplicar'),
+          ),
+        ],
+      ),
+    );
+
+    if (name != null && name.isNotEmpty) {
+      onDuplicateProfile(source, name);
     }
   }
 }

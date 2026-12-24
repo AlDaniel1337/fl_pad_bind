@@ -32,6 +32,7 @@ class BlocMapperAdapter extends StatelessWidget {
                   onDeleteProfile: (p) => bloc.add(ProfileDeleted(p)),
                   onImportProfile: (path) => bloc.add(ProfileImported(path)),
                   onExportProfile: (p, dest) => bloc.add(ProfileExported(p, dest)),
+                  onDuplicateProfile: (p, newName) => bloc.add(ProfileDuplicated(p, newName)),
                 ),
               ),
             ),
@@ -45,6 +46,7 @@ class BlocMapperAdapter extends StatelessWidget {
       onDeleteBinding: (id) => bloc.add(BindingDeleted(id)),
       onKeyCaptured: (keyLabel) => bloc.add(KeyCaptured(keyLabel)),
       onChangeRightStickMode: (mode) => bloc.add(RightStickModeChanged(mode)),
+      onChangeMouseSensitivity: (v) => bloc.add(MouseSensitivityChanged(v)),
     );
 
     return BlocBuilder<MapperBloc, MapperBlocState>(

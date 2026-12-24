@@ -7,6 +7,7 @@ class ControllerProfileModel {
     required this.name,
     this.schemaVersion = 1,
     this.rightStickMode = RightStickMode.mouse,
+    this.mouseSensitivity = 42.0,
     this.isHidHideEnabled = false,
     this.bindings = const [],
     this.updatedAt,
@@ -16,6 +17,7 @@ class ControllerProfileModel {
   final String name;
   final int schemaVersion;
   final RightStickMode rightStickMode;
+  final double mouseSensitivity;
   final bool isHidHideEnabled;
   final List<BindingRowItem> bindings;
   final String? updatedAt;
@@ -31,6 +33,7 @@ class ControllerProfileModel {
       rightStickMode: stickModeStr == 'mappable'
           ? RightStickMode.mappable
           : RightStickMode.mouse,
+      mouseSensitivity: json['mouseSensitivity'] as double? ?? 42.0,
       isHidHideEnabled: json['isHidHideEnabled'] as bool? ?? false,
       updatedAt: json['updatedAt'] as String?,
       bindings: rawBindings.map((item) {
@@ -53,6 +56,7 @@ class ControllerProfileModel {
       'rightStickMode': rightStickMode == RightStickMode.mappable
           ? 'mappable'
           : 'mouse',
+      'mouseSensitivity': mouseSensitivity,
       'isHidHideEnabled': isHidHideEnabled,
       'updatedAt': DateTime.now().toUtc().toIso8601String(),
       'bindings': bindings

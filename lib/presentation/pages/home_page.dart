@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_bind/presentation/widgets/confirm_action_dialog.dart';
 import 'package:pad_bind/presentation/widgets/mouse_action_picker_dialog.dart';
 import 'package:pad_bind/presentation/widgets/virtual_keyboard_widget.dart';
 import '../contracts/mapper_view_model.dart';
@@ -85,7 +86,15 @@ class HomePage extends StatelessWidget {
         IconButton(
           tooltip: 'Guardar perfil',
           icon: const Icon(Icons.save_outlined),
-          onPressed: callbacks.onSaveProfile,
+          onPressed: () async {
+            final ok = await showConfirmActionDialog(
+              context,
+              title: 'Guardar perfil',
+              message: '¿Guardar los cambios en "${state.activeProfileName}"?',
+              confirmLabel: 'Guardar',
+            );
+            if (ok) callbacks.onSaveProfile();
+          },
         ),
         const SizedBox(width: 8),
 
@@ -119,6 +128,33 @@ class HomePage extends StatelessWidget {
           icon: const Icon(Icons.mouse_outlined),
           label: const Text('Mapear mouse'),
         ),
+        const SizedBox(width: 8),
+
+        if (state.rightStickMode == RightStickMode.mouse)
+          SizedBox(
+            width: 400,
+            child: Row(
+              children: [
+                const Icon(Icons.speed, size: 16),
+                const SizedBox(width: 8),
+                const Text('Sensibilidad:', style: TextStyle(fontSize: 12)),
+                Expanded(
+                  child: Slider(
+                    value: state.mouseSensitivity.clamp(10.0, 200.0),
+                    min: 10.0,
+                    max: 200.0,
+                    divisions: 19,
+                    label: state.mouseSensitivity.round().toString(),
+                    onChanged: callbacks.onChangeMouseSensitivity,
+                  ),
+                ),
+                Text(
+                  state.mouseSensitivity.round().toString(),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(width: 8),
 
         Chip(
@@ -228,7 +264,16 @@ class HomePage extends StatelessWidget {
                     return BindingRow(
                       item: item,
                       onEdit: () => callbacks.onEditBinding(item.id),
-                      onDelete: () => callbacks.onDeleteBinding(item.id),
+                      onDelete: () async {
+                        final ok = await showConfirmActionDialog(
+                          context,
+                          title: 'Eliminar mapeo',
+                          message: '¿Eliminar la asignación ${item.targetLabel} ↔ ${item.sourceLabel}?',
+                          confirmLabel: 'Eliminar',
+                          isDestructive: true,
+                        );
+                        if (ok) callbacks.onDeleteBinding(item.id);
+                      },
                     );
                   },
                 ),

@@ -105,17 +105,20 @@ class Win32SendInputDataSource {
   void _sendKeyboardBatch(List<int> vkCodes, {required bool isKeyUp}) {
     final count = vkCodes.length;
     final inputs = calloc<INPUT>(count);
+
     try {
       for (var i = 0; i < count; i++) {
         final vk = vkCodes[i];
-        var flags = isKeyUp ? KEYEVENTF_KEYUP : 0;
+        
+        var flags = KEYEVENTF_SCANCODE | (isKeyUp ? KEYEVENTF_KEYUP : 0);
+        
         if (_extendedKeys.contains(vk)) {
           flags |= KEYEVENTF_EXTENDEDKEY;
         }
 
         final ref = inputs[i];
         ref.type = INPUT_KEYBOARD;
-        ref.ki.wVk = vk;
+        ref.ki.wVk = 0;
         ref.ki.wScan = MapVirtualKey(vk, MAPVK_VK_TO_VSC);
         ref.ki.dwFlags = flags;
       }

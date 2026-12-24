@@ -56,6 +56,7 @@ class MapperViewState {
   final CaptureStatus captureStatus;
   final List<BindingRowItem> bindings;
   final RightStickMode rightStickMode;
+  final double mouseSensitivity;
 
   const MapperViewState({
     this.viewMode = AppViewMode.compact,
@@ -69,6 +70,7 @@ class MapperViewState {
     this.captureStatus = CaptureStatus.idle,
     this.bindings = const [],
     this.rightStickMode = RightStickMode.mouse,
+    this.mouseSensitivity = 42.0,
   });
 
 
@@ -89,6 +91,7 @@ class MapperViewCallbacks {
   final ValueChanged<String> onEditBinding;
   final ValueChanged<String> onDeleteBinding;
   final ValueChanged<RightStickMode> onChangeRightStickMode;
+  final ValueChanged<double> onChangeMouseSensitivity;
 
   const MapperViewCallbacks({
     required this.onChangeViewMode,
@@ -102,6 +105,7 @@ class MapperViewCallbacks {
     required this.onEditBinding,
     required this.onDeleteBinding,
     required this.onChangeRightStickMode,
+    required this.onChangeMouseSensitivity,
   });
 
 }

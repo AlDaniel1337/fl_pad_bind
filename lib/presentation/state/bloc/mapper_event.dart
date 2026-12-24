@@ -83,3 +83,14 @@ final class ProfileExported extends MapperEvent {
   final ControllerProfileModel profile;
   final String destinationPath;
 }
+
+final class MouseSensitivityChanged extends MapperEvent {
+  const MouseSensitivityChanged(this.sensitivity);
+  final double sensitivity;
+}
+
+final class ProfileDuplicated extends MapperEvent {
+  const ProfileDuplicated(this.sourceProfile, this.newName);
+  final ControllerProfileModel sourceProfile;
+  final String newName;
+}

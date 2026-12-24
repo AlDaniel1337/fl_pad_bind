@@ -55,6 +55,9 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<GamepadPolled>(_onGamepadPolled);
     on<KeyCaptured>(_onKeyCaptured);
     on<RightStickModeChanged>(_onRightStickModeChanged);
+    on<MouseSensitivityChanged>(_onMouseSensitivityChanged);
+
+    on<ProfileDuplicated>(_onProfileDuplicated);
 
     on<ProfilesLoadRequested>(_onProfilesLoadRequested);
     on<ProfileSelected>(_onProfileSelected);
@@ -256,14 +259,23 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
         }
       }
 
-      if (isRightStickMouse) {
-        const sensitivity = 18.0;
-        final dx = (pad.rightStickX.abs() > 0.12)
-            ? (pad.rightStickX * sensitivity).round()
-            : 0;
-        final dy = (pad.rightStickY.abs() > 0.12)
-            ? (pad.rightStickY * sensitivity).round()
-            : 0;
+      if (state.viewState.isMappingEnabled &&
+        state.viewState.captureStatus == CaptureStatus.idle &&
+        isRightStickMouse
+      ){
+        const deadzone = 0.12;
+        final sensitivity = state.viewState.mouseSensitivity;
+
+        double applyCurve(double axis) {
+          final abs = axis.abs();
+          if (abs <= deadzone) return 0.0;
+          // Normaliza [deadzone..1.0] -> [0.0..1.0] y aplica curva cuadrática suave
+          final normalized = (abs - deadzone) / (1.0 - deadzone);
+          return (normalized * normalized) * axis.sign;
+        }
+
+        final dx = (applyCurve(pad.rightStickX) * sensitivity).round();
+        final dy = (applyCurve(pad.rightStickY) * sensitivity).round();
         if (dx != 0 || dy != 0) _sendInput.sendMouseMove(dx, dy);
       }
     }
@@ -383,6 +395,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
         isHidHideEnabled: first.isHidHideEnabled,
         bindings: first.bindings,
         hasUnsavedChanges: false,
+        mouseSensitivity: first.mouseSensitivity,
       ),
     );
   }
@@ -397,6 +410,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       rightStickMode: state.viewState.rightStickMode,
       isHidHideEnabled: state.viewState.isHidHideEnabled,
       bindings: state.viewState.bindings,
+      mouseSensitivity: state.viewState.mouseSensitivity,
     );
     await _profileStorage.save(model);
     _profiles = await _profileStorage.loadAll();
@@ -416,6 +430,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
         isHidHideEnabled: event.profile.isHidHideEnabled,
         bindings: event.profile.bindings,
         hasUnsavedChanges: false,
+        mouseSensitivity: event.profile.mouseSensitivity,
       ),
     );
   }
@@ -472,13 +487,41 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     await _profileStorage.exportToFile(event.profile, event.destinationPath);
   }
 
+  void _onMouseSensitivityChanged(
+    MouseSensitivityChanged event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        mouseSensitivity: event.sensitivity,
+        hasUnsavedChanges: true,
+      ),
+    );
+  }
+
+  Future<void> _onProfileDuplicated(
+    ProfileDuplicated event,
+    Emitter<MapperBlocState> emit,
+  ) async {
+    final copy = ControllerProfileModel(
+      id: _uuid.v4(),
+      name: event.newName,
+      rightStickMode: event.sourceProfile.rightStickMode,
+      mouseSensitivity: event.sourceProfile.mouseSensitivity,
+      isHidHideEnabled: event.sourceProfile.isHidHideEnabled,
+      bindings: List<BindingRowItem>.from(event.sourceProfile.bindings),
+    );
+    await _profileStorage.save(copy);
+    _profiles = await _profileStorage.loadAll();
+    add(ProfileSelected(copy));
+  }
+
   @override
   Future<void> close() async {
     _pollTimer?.cancel();
     _releaseAllHeldKeys();
     await _hidHide.restoreOnExit();
     _sdlInput.dispose();
-    
     return super.close();
   }
 }

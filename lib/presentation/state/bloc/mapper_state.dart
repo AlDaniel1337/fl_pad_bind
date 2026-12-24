@@ -22,7 +22,8 @@ class MapperBlocState extends Equatable {
     bool clearPressedButton = false,
     bool clearPendingKey = false,
     String? pendingKeyLabel,
-    RightStickMode? rightStickMode,   
+    RightStickMode? rightStickMode, 
+    double? mouseSensitivity,
   }) {
     return MapperBlocState(
       viewState: MapperViewState(
@@ -37,6 +38,7 @@ class MapperBlocState extends Equatable {
         activePressedButton: clearPressedButton ? null : (activePressedButton ?? viewState.activePressedButton),
         pendingKeyLabel: clearPendingKey ? null : (pendingKeyLabel ?? viewState.pendingKeyLabel),
         rightStickMode: rightStickMode ?? viewState.rightStickMode,
+        mouseSensitivity: mouseSensitivity ?? viewState.mouseSensitivity,
       ),
     );
   }
@@ -54,5 +56,6 @@ class MapperBlocState extends Equatable {
         viewState.activePressedButton,
         viewState.pendingKeyLabel,
         viewState.rightStickMode,
+        viewState.mouseSensitivity,
       ];
 }
