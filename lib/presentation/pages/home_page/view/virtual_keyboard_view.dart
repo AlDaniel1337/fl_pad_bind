@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import '../contracts/mapper_view_model.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../../contracts/mapper_view_model.dart';
 
 class _KeyDef {
   const _KeyDef(this.id, this.label, {this.flex = 1});
@@ -10,8 +10,8 @@ class _KeyDef {
 }
 
 /// Teclado virtual ANSI para el modo Extendido (Teclado) de PadBind.
-class VirtualKeyboardWidget extends StatelessWidget {
-  const VirtualKeyboardWidget({
+class VirtualKeyboardView extends StatelessWidget {
+  const VirtualKeyboardView({
     super.key,
     required this.bindings,
     required this.onKeyTap,
@@ -22,93 +22,7 @@ class VirtualKeyboardWidget extends StatelessWidget {
   final ValueChanged<String> onKeyTap;
   final String? highlightedKeyId;
 
-  static const List<List<_KeyDef>> _rows = [
-    [
-      _KeyDef('esc', 'ESC'),
-      _KeyDef('f1', 'F1'),
-      _KeyDef('f2', 'F2'),
-      _KeyDef('f3', 'F3'),
-      _KeyDef('f4', 'F4'),
-      _KeyDef('f5', 'F5'),
-      _KeyDef('f6', 'F6'),
-      _KeyDef('f7', 'F7'),
-      _KeyDef('f8', 'F8'),
-      _KeyDef('f9', 'F9'),
-      _KeyDef('f10', 'F10'),
-      _KeyDef('f11', 'F11'),
-      _KeyDef('f12', 'F12'),
-    ],
-    [
-      _KeyDef('`', '`'),
-      _KeyDef('1', '1'),
-      _KeyDef('2', '2'),
-      _KeyDef('3', '3'),
-      _KeyDef('4', '4'),
-      _KeyDef('5', '5'),
-      _KeyDef('6', '6'),
-      _KeyDef('7', '7'),
-      _KeyDef('8', '8'),
-      _KeyDef('9', '9'),
-      _KeyDef('0', '0'),
-      _KeyDef('-', '-'),
-      _KeyDef('=', '='),
-      _KeyDef('backspace', 'BKSP', flex: 2),
-    ],
-    [
-      _KeyDef('tab', 'TAB', flex: 2),
-      _KeyDef('q', 'Q'),
-      _KeyDef('w', 'W'),
-      _KeyDef('e', 'E'),
-      _KeyDef('r', 'R'),
-      _KeyDef('t', 'T'),
-      _KeyDef('y', 'Y'),
-      _KeyDef('u', 'U'),
-      _KeyDef('i', 'I'),
-      _KeyDef('o', 'O'),
-      _KeyDef('p', 'P'),
-      _KeyDef('[', '['),
-      _KeyDef(']', ']'),
-      _KeyDef('\\', '\\'),
-    ],
-    [
-      _KeyDef('capslock', 'CAPS', flex: 2),
-      _KeyDef('a', 'A'),
-      _KeyDef('s', 'S'),
-      _KeyDef('d', 'D'),
-      _KeyDef('f', 'F'),
-      _KeyDef('g', 'G'),
-      _KeyDef('h', 'H'),
-      _KeyDef('j', 'J'),
-      _KeyDef('k', 'K'),
-      _KeyDef('l', 'L'),
-      _KeyDef(';', ';'),
-      _KeyDef("'", "'"),
-      _KeyDef('enter', 'ENTER', flex: 2),
-    ],
-    [
-      _KeyDef('shift', 'SHIFT', flex: 2),
-      _KeyDef('z', 'Z'),
-      _KeyDef('x', 'X'),
-      _KeyDef('c', 'C'),
-      _KeyDef('v', 'V'),
-      _KeyDef('b', 'B'),
-      _KeyDef('n', 'N'),
-      _KeyDef('m', 'M'),
-      _KeyDef(',', ','),
-      _KeyDef('.', '.'),
-      _KeyDef('/', '/'),
-      _KeyDef('rshift', 'SHIFT', flex: 2),
-    ],
-    [
-      _KeyDef('ctrl', 'CTRL', flex: 2),
-      _KeyDef('win', 'WIN'),
-      _KeyDef('alt', 'ALT'),
-      _KeyDef('space', 'SPACE', flex: 6),
-      _KeyDef('ralt', 'ALT'),
-      _KeyDef('rctrl', 'CTRL', flex: 2),
-    ],
-  ];
-
+  
   /// Construye un mapa { tecla_en_minusculas -> boton_del_mando }.
   Map<String, String> _buildMappedLookup() {
     final map = <String, String>{};
@@ -126,8 +40,10 @@ class VirtualKeyboardWidget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+
         _buildLegend(context, mappedKeys.length),
         const SizedBox(height: 12),
+
         Expanded(
           child: Column(
             children: _rows.map((row) {
@@ -164,13 +80,18 @@ class VirtualKeyboardWidget extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Row(
       children: [
-        _LegendDot(color: colors.primaryContainer, label: 'Mapeada ($count)'),
+        _LegendDot(
+          color: colors.primaryContainer, 
+          label: 'Mapeada ($count)'
+        ),
         const SizedBox(width: 16),
+
         _LegendDot(
           color: colors.surfaceContainerHighest,
           label: 'Disponible',
         ),
         const Spacer(),
+        
         const Text(
           'Haz clic en una tecla para asignarla o editarla',
           style: TextStyle(fontSize: 12),
@@ -282,3 +203,95 @@ class _LegendDot extends StatelessWidget {
     );
   }
 }
+
+const List<List<_KeyDef>> _rows = [
+  [
+    _KeyDef('esc', 'ESC'),
+    _KeyDef('f1', 'F1'),
+    _KeyDef('f2', 'F2'),
+    _KeyDef('f3', 'F3'),
+    _KeyDef('f4', 'F4'),
+    _KeyDef('f5', 'F5'),
+    _KeyDef('f6', 'F6'),
+    _KeyDef('f7', 'F7'),
+    _KeyDef('f8', 'F8'),
+    _KeyDef('f9', 'F9'),
+    _KeyDef('f10', 'F10'),
+    _KeyDef('f11', 'F11'),
+    _KeyDef('f12', 'F12'),
+  ],
+  [
+    _KeyDef('`', '`'),
+    _KeyDef('1', '1'),
+    _KeyDef('2', '2'),
+    _KeyDef('3', '3'),
+    _KeyDef('4', '4'),
+    _KeyDef('5', '5'),
+    _KeyDef('6', '6'),
+    _KeyDef('7', '7'),
+    _KeyDef('8', '8'),
+    _KeyDef('9', '9'),
+    _KeyDef('0', '0'),
+    _KeyDef('-', '-'),
+    _KeyDef('=', '='),
+    _KeyDef('backspace', 'BKSP', flex: 2),
+  ],
+  [
+    _KeyDef('tab', 'TAB', flex: 2),
+    _KeyDef('q', 'Q'),
+    _KeyDef('w', 'W'),
+    _KeyDef('e', 'E'),
+    _KeyDef('r', 'R'),
+    _KeyDef('t', 'T'),
+    _KeyDef('y', 'Y'),
+    _KeyDef('u', 'U'),
+    _KeyDef('i', 'I'),
+    _KeyDef('o', 'O'),
+    _KeyDef('p', 'P'),
+    _KeyDef('[', '['),
+    _KeyDef(']', ']'),
+    _KeyDef('\\', '\\'),
+  ],
+  [
+    _KeyDef('capslock', 'CAPS', flex: 2),
+    _KeyDef('a', 'A'),
+    _KeyDef('s', 'S'),
+    _KeyDef('d', 'D'),
+    _KeyDef('f', 'F'),
+    _KeyDef('g', 'G'),
+    _KeyDef('h', 'H'),
+    _KeyDef('j', 'J'),
+    _KeyDef('k', 'K'),
+    _KeyDef('l', 'L'),
+    _KeyDef(';', ';'),
+    _KeyDef("'", "'"),
+    _KeyDef('enter', 'ENTER', flex: 2),
+  ],
+  [
+    _KeyDef('shift', 'SHIFT', flex: 2),
+    _KeyDef('z', 'Z'),
+    _KeyDef('x', 'X'),
+    _KeyDef('c', 'C'),
+    _KeyDef('v', 'V'),
+    _KeyDef('b', 'B'),
+    _KeyDef('n', 'N'),
+    _KeyDef('m', 'M'),
+    _KeyDef(',', ','),
+    _KeyDef('.', '.'),
+    _KeyDef('/', '/'),
+    _KeyDef('rshift', 'SHIFT', flex: 2),
+  ],
+  [
+    _KeyDef('ctrl', 'CTRL', flex: 2),
+    _KeyDef('win', 'WIN'),
+    _KeyDef('alt', 'ALT'),
+    _KeyDef('space', 'SPACE', flex: 6),
+    _KeyDef('ralt', 'ALT'),
+    _KeyDef('rctrl', 'CTRL', flex: 2),
+    
+    _KeyDef('arrow left', '◀'),
+    _KeyDef('arrow up', '▲'),
+    _KeyDef('arrow down', '▼'),
+    _KeyDef('arrowright', '▶'),
+  ],
+];

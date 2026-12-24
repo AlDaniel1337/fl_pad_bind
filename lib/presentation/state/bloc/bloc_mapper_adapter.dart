@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pad_bind/presentation/pages/profiles_page.dart';
 import '../../contracts/mapper_view_model.dart';
-import '../../pages/home_page.dart';
+import '../../pages/home_page/home_page.dart';
 import 'mapper_bloc.dart';
 import 'mapper_event.dart';
 import 'mapper_state.dart';
