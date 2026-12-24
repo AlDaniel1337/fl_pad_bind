@@ -66,6 +66,10 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<ProfileImported>(_onProfileImported);
     on<ProfileExported>(_onProfileExported);
 
+    on<QuickSwitchToggled>(_onQuickSwitchToggled);
+    on<QuickSwitchModifierChanged>(_onQuickSwitchModifierChanged);
+    on<ProfileQuickKeyChanged>(_onProfileQuickKeyChanged);
+
     _startPolling();
   }
 
@@ -243,7 +247,35 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     }
 
     if (state.viewState.isMappingEnabled &&
-        state.viewState.captureStatus == CaptureStatus.idle) {
+        state.viewState.captureStatus == CaptureStatus.idle
+    ) {
+
+      final modKey = state.viewState.quickSwitchModifierKey.toLowerCase();
+      final activeTargets = currentButtons
+          .map((b) => _resolveKeysForButton(b))
+          .expand((keys) => keys)
+          .toSet();
+      final isModifierHeld = modKey.isNotEmpty && activeTargets.contains(modKey);
+
+      if (isModifierHeld) {
+        final newlyPressedTargets = newlyPressed
+            .map((b) => _resolveKeysForButton(b))
+            .expand((keys) => keys)
+            .toSet();
+            
+      for (final profile in _profiles) {
+          final trigger = profile.quickSwitchKey.trim().toLowerCase();
+          if (trigger.isNotEmpty &&
+              trigger != modKey &&
+              newlyPressedTargets.contains(trigger) &&
+              profile.id != _activeProfileId) {
+            add(ProfileSelected(profile));
+            return; // Cambia de perfil sin inyectar la tecla
+          }
+        }
+
+      }
+
       for (final button in newlyPressed) {
         final keys = _resolveKeysForButton(button);
         if (keys.isNotEmpty) {
@@ -411,10 +443,14 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       isHidHideEnabled: state.viewState.isHidHideEnabled,
       bindings: state.viewState.bindings,
       mouseSensitivity: state.viewState.mouseSensitivity,
+      activeProfileQuickKey: state.viewState.activeProfileQuickKey,
     );
     await _profileStorage.save(model);
     _profiles = await _profileStorage.loadAll();
-    emit(state.copyWith(hasUnsavedChanges: false));
+    emit(state.copyWith(
+      hasUnsavedChanges: false,
+      activeProfileQuickKey: state.viewState.activeProfileQuickKey,
+    ));
   }
 
   void _onProfileSelected(
@@ -431,6 +467,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
         bindings: event.profile.bindings,
         hasUnsavedChanges: false,
         mouseSensitivity: event.profile.mouseSensitivity,
+        activeProfileQuickKey: event.profile.quickSwitchKey,
       ),
     );
   }
@@ -514,6 +551,51 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     await _profileStorage.save(copy);
     _profiles = await _profileStorage.loadAll();
     add(ProfileSelected(copy));
+  }
+
+  void _onQuickSwitchToggled(
+    QuickSwitchToggled event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    emit(state.copyWith(isQuickSwitchEnabled: event.enabled));
+  }
+
+  void _onQuickSwitchModifierChanged(
+    QuickSwitchModifierChanged event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        quickSwitchModifierKey: event.key.trim().toLowerCase(),
+      ),
+    );
+  }
+
+  Future<void> _onProfileQuickKeyChanged(
+    ProfileQuickKeyChanged event,
+    Emitter<MapperBlocState> emit,
+  ) async {
+    final normalized = event.quickKey.trim().toLowerCase();
+    final idx = _profiles.indexWhere((p) => p.id == event.profileId);
+    if (idx == -1) return;
+
+    final current = _profiles[idx];
+    final updated = ControllerProfileModel(
+      id: current.id,
+      name: current.name,
+      rightStickMode: current.rightStickMode,
+      mouseSensitivity: current.mouseSensitivity,
+      isHidHideEnabled: current.isHidHideEnabled,
+      quickSwitchKey: normalized,
+      bindings: current.bindings,
+    );
+
+    await _profileStorage.save(updated);
+    _profiles = await _profileStorage.loadAll();
+
+    if (updated.id == _activeProfileId) {
+      emit(state.copyWith(activeProfileQuickKey: normalized));
+    }
   }
 
   @override

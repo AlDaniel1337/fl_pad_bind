@@ -24,6 +24,9 @@ class MapperBlocState extends Equatable {
     String? pendingKeyLabel,
     RightStickMode? rightStickMode, 
     double? mouseSensitivity,
+    String? activeProfileQuickKey,
+    bool? isQuickSwitchEnabled,
+    String? quickSwitchModifierKey,
   }) {
     return MapperBlocState(
       viewState: MapperViewState(
@@ -39,6 +42,9 @@ class MapperBlocState extends Equatable {
         pendingKeyLabel: clearPendingKey ? null : (pendingKeyLabel ?? viewState.pendingKeyLabel),
         rightStickMode: rightStickMode ?? viewState.rightStickMode,
         mouseSensitivity: mouseSensitivity ?? viewState.mouseSensitivity,
+        activeProfileQuickKey: activeProfileQuickKey ?? viewState.activeProfileQuickKey,
+        isQuickSwitchEnabled: isQuickSwitchEnabled ?? viewState.isQuickSwitchEnabled,
+        quickSwitchModifierKey: quickSwitchModifierKey ?? viewState.quickSwitchModifierKey,
       ),
     );
   }
@@ -57,5 +63,8 @@ class MapperBlocState extends Equatable {
         viewState.pendingKeyLabel,
         viewState.rightStickMode,
         viewState.mouseSensitivity,
+        viewState.activeProfileQuickKey,
+        viewState.isQuickSwitchEnabled,
+        viewState.quickSwitchModifierKey,
       ];
 }

@@ -18,6 +18,10 @@ class BlocMapperAdapter extends StatelessWidget {
       onChangeViewMode: (mode) => bloc.add(ViewModeChanged(mode)),
       onToggleMapping: (enabled) => bloc.add(MappingToggled(enabled)),
       onToggleHidHide: (enabled) => bloc.add(HidHideToggled(enabled)),
+      onToggleQuickSwitch: (enabled) => bloc.add(QuickSwitchToggled(enabled)),
+      onChangeQuickSwitchModifier: (key) => bloc.add(QuickSwitchModifierChanged(key)),
+      onChangeProfileQuickKey: (key) => bloc.add(ProfileQuickKeyChanged(bloc.activeProfileId, key)),
+              
       onOpenProfiles: () {
         Navigator.of(context).push(
           MaterialPageRoute(
@@ -33,6 +37,7 @@ class BlocMapperAdapter extends StatelessWidget {
                   onImportProfile: (path) => bloc.add(ProfileImported(path)),
                   onExportProfile: (p, dest) => bloc.add(ProfileExported(p, dest)),
                   onDuplicateProfile: (p, newName) => bloc.add(ProfileDuplicated(p, newName)),
+                  onChangeProfileQuickKey: (p, key) => bloc.add(ProfileQuickKeyChanged(p.id, key)),
                 ),
               ),
             ),

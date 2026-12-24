@@ -94,3 +94,19 @@ final class ProfileDuplicated extends MapperEvent {
   final ControllerProfileModel sourceProfile;
   final String newName;
 }
+
+final class QuickSwitchToggled extends MapperEvent {
+  const QuickSwitchToggled(this.enabled);
+  final bool enabled;
+}
+
+final class QuickSwitchModifierChanged extends MapperEvent {
+  const QuickSwitchModifierChanged(this.key);
+  final String key;
+}
+
+final class ProfileQuickKeyChanged extends MapperEvent {
+  const ProfileQuickKeyChanged(this.profileId, this.quickKey);
+  final String profileId;
+  final String quickKey;
+}

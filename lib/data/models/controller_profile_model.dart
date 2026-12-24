@@ -9,8 +9,10 @@ class ControllerProfileModel {
     this.rightStickMode = RightStickMode.mouse,
     this.mouseSensitivity = 42.0,
     this.isHidHideEnabled = false,
+    this.quickSwitchKey = '',
     this.bindings = const [],
     this.updatedAt,
+    this.activeProfileQuickKey = '',
   });
 
   final String id;
@@ -19,8 +21,10 @@ class ControllerProfileModel {
   final RightStickMode rightStickMode;
   final double mouseSensitivity;
   final bool isHidHideEnabled;
+  final String quickSwitchKey;
   final List<BindingRowItem> bindings;
   final String? updatedAt;
+  final String activeProfileQuickKey;
 
   factory ControllerProfileModel.fromJson(Map<String, dynamic> json) {
     final rawBindings = json['bindings'] as List<dynamic>? ?? const [];
@@ -35,6 +39,8 @@ class ControllerProfileModel {
           : RightStickMode.mouse,
       mouseSensitivity: json['mouseSensitivity'] as double? ?? 42.0,
       isHidHideEnabled: json['isHidHideEnabled'] as bool? ?? false,
+      quickSwitchKey: (json['quickSwitchKey'] as String?)?.trim().toLowerCase() ?? '',
+      activeProfileQuickKey: (json['activeProfileQuickKey'] as String?)?.trim().toLowerCase() ?? '',
       updatedAt: json['updatedAt'] as String?,
       bindings: rawBindings.map((item) {
         final map = item as Map<String, dynamic>;
@@ -58,6 +64,8 @@ class ControllerProfileModel {
           : 'mouse',
       'mouseSensitivity': mouseSensitivity,
       'isHidHideEnabled': isHidHideEnabled,
+      'quickSwitchKey': quickSwitchKey,
+      'activeProfileQuickKey': activeProfileQuickKey,
       'updatedAt': DateTime.now().toUtc().toIso8601String(),
       'bindings': bindings
           .map(

@@ -3,8 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pad_bind/presentation/widgets/confirm_action_dialog.dart';
 import '../../data/models/controller_profile_model.dart';
 
-typedef DuplicateProfileCallback = void Function(ControllerProfileModel profile, String newName);
-typedef ExportProfileCallback = void Function(ControllerProfileModel profile, String destinationPath);
+typedef CustomCallback = void Function(ControllerProfileModel profile, String value);
 
 class ProfilesPage extends StatelessWidget {
   const ProfilesPage({
@@ -17,6 +16,7 @@ class ProfilesPage extends StatelessWidget {
     required this.onImportProfile,
     required this.onExportProfile,
     required this.onDuplicateProfile,
+    required this.onChangeProfileQuickKey,
   });
 
   final List<ControllerProfileModel> profiles;
@@ -25,8 +25,9 @@ class ProfilesPage extends StatelessWidget {
   final ValueChanged<String> onCreateProfile;
   final ValueChanged<ControllerProfileModel> onDeleteProfile;
   final ValueChanged<String> onImportProfile;
-  final ExportProfileCallback onExportProfile;
-  final DuplicateProfileCallback onDuplicateProfile;
+  final CustomCallback onExportProfile;
+  final CustomCallback onDuplicateProfile;
+  final CustomCallback onChangeProfileQuickKey;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +94,24 @@ class ProfilesPage extends StatelessWidget {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        Tooltip(
+                          message: 'Tecla de acceso rápido',
+                          child: SizedBox(
+                            width: 70,
+                            child: TextField(
+                              controller: TextEditingController(text: profile.quickSwitchKey),
+                              textAlign: TextAlign.center,
+                              maxLength: 1,
+                              decoration: const InputDecoration(
+                                counterText: '',
+                                isDense: true,
+                                labelText: 'Tecla',
+                                border: OutlineInputBorder(),
+                              ),
+                              onSubmitted: (val) => onChangeProfileQuickKey(profile, val),
+                            ),
+                          ),
+                        ),
                         IconButton(
                           tooltip: 'Duplicar perfil',
                           icon: const Icon(Icons.copy_outlined, size: 20),

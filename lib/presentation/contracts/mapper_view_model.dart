@@ -57,6 +57,9 @@ class MapperViewState {
   final List<BindingRowItem> bindings;
   final RightStickMode rightStickMode;
   final double mouseSensitivity;
+  final String activeProfileQuickKey;
+  final bool isQuickSwitchEnabled;
+  final String quickSwitchModifierKey;
 
   const MapperViewState({
     this.viewMode = AppViewMode.compact,
@@ -71,6 +74,9 @@ class MapperViewState {
     this.bindings = const [],
     this.rightStickMode = RightStickMode.mouse,
     this.mouseSensitivity = 42.0,
+    this.activeProfileQuickKey = '',
+    this.isQuickSwitchEnabled = false,
+    this.quickSwitchModifierKey = '0',
   });
 
 
@@ -92,6 +98,9 @@ class MapperViewCallbacks {
   final ValueChanged<String> onDeleteBinding;
   final ValueChanged<RightStickMode> onChangeRightStickMode;
   final ValueChanged<double> onChangeMouseSensitivity;
+  final ValueChanged<bool> onToggleQuickSwitch;
+  final ValueChanged<String> onChangeQuickSwitchModifier;
+  final ValueChanged<String> onChangeProfileQuickKey;
 
   const MapperViewCallbacks({
     required this.onChangeViewMode,
@@ -106,6 +115,9 @@ class MapperViewCallbacks {
     required this.onDeleteBinding,
     required this.onChangeRightStickMode,
     required this.onChangeMouseSensitivity,
+    required this.onToggleQuickSwitch,
+    required this.onChangeQuickSwitchModifier,
+    required this.onChangeProfileQuickKey,
   });
 
 }

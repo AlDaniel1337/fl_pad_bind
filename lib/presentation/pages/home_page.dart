@@ -157,6 +157,32 @@ class HomePage extends StatelessWidget {
           ),
         const SizedBox(width: 8),
 
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Cambio rápido', style: TextStyle(fontSize: 12)),
+            Switch(
+              value: state.isQuickSwitchEnabled,
+              onChanged: callbacks.onToggleQuickSwitch,
+            ),
+            if (state.isQuickSwitchEnabled)
+              SizedBox(
+                width: 48,
+                child: TextField(
+                  controller: TextEditingController(text: state.quickSwitchModifierKey),
+                  textAlign: TextAlign.center,
+                  maxLength: 1,
+                  decoration: const InputDecoration(
+                    counterText: '',
+                    isDense: true,
+                    hintText: '0',
+                  ),
+                  onSubmitted: callbacks.onChangeQuickSwitchModifier,
+                ),
+              ),
+          ],
+        ),
+
         Chip(
           avatar: Icon(
             state.isControllerConnected
