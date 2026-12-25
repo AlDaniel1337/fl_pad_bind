@@ -1,10 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_bind/presentation/pages/home_page/view/compact_view.dart';
-import 'package:pad_bind/presentation/widgets/confirm_action_dialog.dart';
+import 'package:pad_bind/presentation/pages/home_page/widgets/widgets.index.dart';
 import 'package:pad_bind/presentation/widgets/controller_visual_map.dart';
-import 'package:pad_bind/presentation/widgets/custom_outline_button.dart';
-import 'package:pad_bind/presentation/widgets/mouse_action_picker_dialog.dart';
 import 'package:pad_bind/presentation/pages/home_page/view/virtual_keyboard_view.dart';
 import '../../contracts/mapper_view_model.dart';
 import '../../widgets/mode_switcher.dart';
@@ -64,9 +62,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Vista limpia: solo el mando con las teclas asignadas, el perfil activo y el botón para volver.
   Widget _buildVisualOnlyView(MapperViewState state) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Stack(
       children: [
+        
         Center(
           child: ControllerVisualMap(
             bindings: state.bindings,
@@ -74,10 +76,44 @@ class _HomePageState extends State<HomePage> {
             quickSwitchModifierKey: state.quickSwitchModifierKey,
           ),
         ),
+
+        // Badge del perfil activo (esquina superior izquierda)
+        Positioned(
+          top: 0,
+          left: 0,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: scheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.sports_esports_outlined,
+                  size: 14,
+                  color: scheme.onSecondaryContainer,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  state.activeProfileName,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSecondaryContainer,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        //: Botón para volver a mostrar todos los controles
         Positioned(
           top: 0,
           right: 0,
-          left: 0,
           child: ActionChip(
             avatar: const Icon(Icons.visibility, size: 16),
             label: const Text(
@@ -132,165 +168,28 @@ class _HomePageState extends State<HomePage> {
     final profileLabel = widget.state.hasUnsavedChanges
         ? '${widget.state.activeProfileName} *'
         : widget.state.activeProfileName;
-
-    return Column(
-      children: [
-
-        Row(
-          children: [
-        
-            //: Perfil activo (seleccion de perfil)
-            ActionChip(
-              avatar: const Icon(Icons.folder_outlined, size: 16),
-              label: Text(profileLabel),
-              onPressed: widget.callbacks.onOpenProfiles,
-            ),
-            const SizedBox(width: 8),
-        
-            //: Guardar perfil
-            IconButton(
-              tooltip: 'Guardar perfil',
-              icon: const Icon(Icons.save_outlined),
-              onPressed: () async {
-                final ok = await showConfirmActionDialog(
-                  context,
-                  title: 'Guardar perfil',
-                  message: '¿Guardar los cambios en "${widget.state.activeProfileName}"?',
-                  confirmLabel: 'Guardar',
-                );
-                if (ok) widget.callbacks.onSaveProfile();
-              },
-            ),
-            const SizedBox(width: 8),
-                
-            Chip(
-              avatar: Icon(
-                widget.state.isControllerConnected
-                    ? Icons.sports_esports
-                    : Icons.sports_esports_outlined,
-                size: 16,
-              ),
-              label: Text(
-                widget.state.activePressedButton != null
-                    ? '${widget.state.connectedControllerName} • [${widget.state.activePressedButton}]'
-                    : (widget.state.connectedControllerName ?? 'Buscando mando...'),
-                style: const TextStyle(fontSize: 12),
-              ),
-            ),
-            const Spacer(),
-
-            CustomOutlineButton(
-              isValueEnabled: widget.state.isQuickSwitchEnabled,
-              onPressed: () => widget.callbacks.onToggleQuickSwitch(!widget.state.isQuickSwitchEnabled),
-              label: 'Cambio rápido',
-              tooltipMessage: 'Habilita o deshabilita el cambio rápido de perfiles',
-            ),
-            const SizedBox(width: 8),
-
-            if (widget.state.isQuickSwitchEnabled) ...[
-              SizedBox(
-                width: 48,
-                child: TextField(
-                  controller: TextEditingController(text: widget.state.quickSwitchModifierKey),
-                  textAlign: TextAlign.center,
-                  maxLength: 1,
-                  decoration: const InputDecoration(
-                    counterText: '',
-                    isDense: true,
-                    hintText: '0',
-                  ),
-                  onSubmitted: widget.callbacks.onChangeQuickSwitchModifier,
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-
-            CustomOutlineButton(
-              isValueEnabled: widget.state.isHidHideEnabled,
-              onPressed: () => widget.callbacks.onToggleHidHide(!widget.state.isHidHideEnabled),
-              label: 'HidHide',
-              tooltipMessage: 'HidHide permite ocultar el dispositivo HID',
-            ),
-            const SizedBox(width: 8),
-
-            CustomOutlineButton(
-              isValueEnabled: widget.state.isMappingEnabled,
-              onPressed: () => widget.callbacks.onToggleMapping(!widget.state.isMappingEnabled),
-              label: 'Mapeo',
-              tooltipMessage: 'Habilita o deshabilita el mapeo de botones del mando',
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
-
-        Row(
-          children: [
-                
-            //: Cambiar modo del stick derecho (mouse o mapeable)
-            ActionChip(
-              avatar: Icon(
-                widget.state.rightStickMode == RightStickMode.mouse
-                    ? Icons.mouse_outlined
-                    : Icons.gamepad_outlined,
-                size: 16,
-              ),
-              label: Text(
-                widget.state.rightStickMode == RightStickMode.mouse
-                    ? 'R-Stick: Mouse'
-                    : 'R-Stick: Mapeable',
-                style: const TextStyle(fontSize: 12),
-              ),
-              onPressed: () {
-                final nextMode = widget.state.rightStickMode == RightStickMode.mouse
-                    ? RightStickMode.mappable
-                    : RightStickMode.mouse;
-                widget.callbacks.onChangeRightStickMode(nextMode);
-              },
-            ),
-            const SizedBox(width: 8),
-
-            //: Mapear mouse
-            OutlinedButton.icon(
-              onPressed: () async {
-                final action = await MouseActionPickerDialog.show(context);
-                if (action != null) widget.callbacks.onKeyCaptured(action);
-              },
-              icon: const Icon(Icons.mouse_outlined),
-              label: const Text('Mapear mouse'),
-            ),
-            const SizedBox(width: 8),
-            
-            //: Sensibilidad del mouse
-            if (widget.state.rightStickMode == RightStickMode.mouse)
-              SizedBox(
-                width: 400,
-                child: Row(
-                  children: [
-                    const Icon(Icons.speed, size: 16),
-                    const SizedBox(width: 8),
-                    const Text('Sensibilidad:', style: TextStyle(fontSize: 12)),
-                    Expanded(
-                      child: Slider(
-                        value: widget.state.mouseSensitivity.clamp(10.0, 200.0),
-                        min: 10.0,
-                        max: 200.0,
-                        divisions: 19,
-                        label: widget.state.mouseSensitivity.round().toString(),
-                        onChanged: widget.callbacks.onChangeMouseSensitivity,
-                      ),
-                    ),
-                    Text(
-                      widget.state.mouseSensitivity.round().toString(),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(width: 8),
-          ],
-        ),
-
-      ],
+    
+    return TopBar(
+      profileLabel: profileLabel,
+      activeProfileName: widget.state.activeProfileName,
+      isControllerConnected: widget.state.isControllerConnected,
+      connectedControllerName: widget.state.connectedControllerName,
+      activePressedButton: widget.state.activePressedButton,
+      isQuickSwitchEnabled: widget.state.isQuickSwitchEnabled,
+      onToggleQuickSwitch: widget.callbacks.onToggleQuickSwitch,
+      quickSwitchModifierKey: widget.state.quickSwitchModifierKey,
+      onChangeQuickSwitchModifier: widget.callbacks.onChangeQuickSwitchModifier,
+      isHidHideEnabled: widget.state.isHidHideEnabled,
+      onToggleHidHide: widget.callbacks.onToggleHidHide,
+      isMappingEnabled: widget.state.isMappingEnabled,
+      onToggleMapping: widget.callbacks.onToggleMapping,
+      rightStickMode: widget.state.rightStickMode,
+      onChangeRightStickMode: widget.callbacks.onChangeRightStickMode,
+      onKeyCaptured: widget.callbacks.onKeyCaptured,
+      onChangeMouseSensitivity: widget.callbacks.onChangeMouseSensitivity,
+      onOpenProfiles: widget.callbacks.onOpenProfiles,
+      onSaveProfile: widget.callbacks.onSaveProfile,
+      mouseSensitivity: widget.state.mouseSensitivity,
     );
   }
 
@@ -299,29 +198,9 @@ class _HomePageState extends State<HomePage> {
       ? 'Paso 1/2: Presiona una tecla en el teclado (ESC para cancelar)...'
       : 'Paso 2/2: Tecla [${widget.state.pendingKeyLabel}] lista — presiona un botón en el mando...';
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(
-            width: 14,
-            height: 14,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-          const SizedBox(width: 12),
-          Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
-          const Spacer(),
-          TextButton(
-            onPressed: widget.callbacks.onCancelBind,
-            child: const Text('Cancelar'),
-          ),
-        ],
-      ),
+    return CaptureBanner(
+      text: text,
+      onCancelBind: widget.callbacks.onCancelBind,
     );
   }
 
