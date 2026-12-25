@@ -292,6 +292,6 @@ const List<List<_KeyDef>> _rows = [
     _KeyDef('arrow left', '◀'),
     _KeyDef('arrow up', '▲'),
     _KeyDef('arrow down', '▼'),
-    _KeyDef('arrowright', '▶'),
+    _KeyDef('arrow right', '▶'),
   ],
 ];

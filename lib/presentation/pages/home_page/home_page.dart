@@ -9,7 +9,7 @@ import 'package:pad_bind/presentation/pages/home_page/view/virtual_keyboard_view
 import '../../contracts/mapper_view_model.dart';
 import '../../widgets/mode_switcher.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     required this.state,
@@ -20,17 +20,28 @@ class HomePage extends StatelessWidget {
   final MapperViewCallbacks callbacks;
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  
+  bool _isVisualOnly = false;
+
+  @override
   Widget build(BuildContext context) {
+    
+    final state = widget.state;
+
     return KeyboardListener(
       focusNode: FocusNode()..requestFocus(),
       autofocus: true,
       onKeyEvent: (event) {
         if (event is! KeyDownEvent) return;
-        if (state.captureStatus != CaptureStatus.listeningKey) return;
+        if (widget.state.captureStatus != CaptureStatus.listeningKey) return;
 
         // Permitir cancelar con ESC
         if (event.logicalKey == LogicalKeyboardKey.escape) {
-          callbacks.onCancelBind();
+          widget.callbacks.onCancelBind();
           return;
         }
 
@@ -39,42 +50,88 @@ class HomePage extends StatelessWidget {
             : event.logicalKey.debugName ?? '';
 
         if (label.isNotEmpty) {
-          callbacks.onKeyCaptured(label.toUpperCase());
+          widget.callbacks.onKeyCaptured(label.toUpperCase());
         }
       },
       child: Scaffold(
         body: Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildTopBar(context),
-              const SizedBox(height: 12),
-      
-              Center(
-                child: ModeSwitcher(
-                  currentMode: state.viewMode,
-                  onChanged: callbacks.onChangeViewMode,
-                ),
-              ),
-              const SizedBox(height: 12),
-      
-              if (state.captureStatus != CaptureStatus.idle)
-                _buildCaptureBanner(context),
-              const SizedBox(height: 8),
-      
-              Expanded(child: _buildActiveView(context)),
-            ],
-          ),
+          child: _isVisualOnly
+              ? _buildVisualOnlyView(state)
+              : _buildFullView(context),
         ),
       ),
     );
   }
 
+  Widget _buildVisualOnlyView(MapperViewState state) {
+    return Stack(
+      children: [
+        Center(
+          child: ControllerVisualMap(
+            bindings: state.bindings,
+            activePressedButton: state.activePressedButton,
+            quickSwitchModifierKey: state.quickSwitchModifierKey,
+          ),
+        ),
+        Positioned(
+          top: 0,
+          right: 0,
+          left: 0,
+          child: ActionChip(
+            avatar: const Icon(Icons.visibility, size: 16),
+            label: const Text(
+              'Mostrar controles',
+              style: TextStyle(fontSize: 12),
+            ),
+            onPressed: () => setState(() => _isVisualOnly = false),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Column _buildFullView(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildTopBar(context),
+        const SizedBox(height: 12),
+
+        Center(
+          child: ModeSwitcher(
+            currentMode: widget.state.viewMode,
+            onChanged: widget.callbacks.onChangeViewMode,
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        if (widget.state.captureStatus != CaptureStatus.idle)
+          _buildCaptureBanner(context),
+        const SizedBox(height: 8),
+
+        Align(
+          alignment: Alignment.centerRight,
+          child: ActionChip(
+            avatar: const Icon(Icons.visibility_off_outlined, size: 16),
+            label: const Text(
+              'Solo vista del mando',
+              style: TextStyle(fontSize: 12),
+            ),
+            onPressed: () => setState(() => _isVisualOnly = true),
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        Expanded(child: _buildActiveView(context)),
+      ],
+    );
+  }
+
   Widget _buildTopBar(BuildContext context) {
-    final profileLabel = state.hasUnsavedChanges
-        ? '${state.activeProfileName} *'
-        : state.activeProfileName;
+    final profileLabel = widget.state.hasUnsavedChanges
+        ? '${widget.state.activeProfileName} *'
+        : widget.state.activeProfileName;
 
     return Column(
       children: [
@@ -86,7 +143,7 @@ class HomePage extends StatelessWidget {
             ActionChip(
               avatar: const Icon(Icons.folder_outlined, size: 16),
               label: Text(profileLabel),
-              onPressed: callbacks.onOpenProfiles,
+              onPressed: widget.callbacks.onOpenProfiles,
             ),
             const SizedBox(width: 8),
         
@@ -98,43 +155,43 @@ class HomePage extends StatelessWidget {
                 final ok = await showConfirmActionDialog(
                   context,
                   title: 'Guardar perfil',
-                  message: '¿Guardar los cambios en "${state.activeProfileName}"?',
+                  message: '¿Guardar los cambios en "${widget.state.activeProfileName}"?',
                   confirmLabel: 'Guardar',
                 );
-                if (ok) callbacks.onSaveProfile();
+                if (ok) widget.callbacks.onSaveProfile();
               },
             ),
             const SizedBox(width: 8),
                 
             Chip(
               avatar: Icon(
-                state.isControllerConnected
+                widget.state.isControllerConnected
                     ? Icons.sports_esports
                     : Icons.sports_esports_outlined,
                 size: 16,
               ),
               label: Text(
-                state.activePressedButton != null
-                    ? '${state.connectedControllerName} • [${state.activePressedButton}]'
-                    : (state.connectedControllerName ?? 'Buscando mando...'),
+                widget.state.activePressedButton != null
+                    ? '${widget.state.connectedControllerName} • [${widget.state.activePressedButton}]'
+                    : (widget.state.connectedControllerName ?? 'Buscando mando...'),
                 style: const TextStyle(fontSize: 12),
               ),
             ),
             const Spacer(),
 
             CustomOutlineButton(
-              isValueEnabled: state.isQuickSwitchEnabled,
-              onPressed: () => callbacks.onToggleQuickSwitch(!state.isQuickSwitchEnabled),
+              isValueEnabled: widget.state.isQuickSwitchEnabled,
+              onPressed: () => widget.callbacks.onToggleQuickSwitch(!widget.state.isQuickSwitchEnabled),
               label: 'Cambio rápido',
               tooltipMessage: 'Habilita o deshabilita el cambio rápido de perfiles',
             ),
             const SizedBox(width: 8),
 
-            if (state.isQuickSwitchEnabled) ...[
+            if (widget.state.isQuickSwitchEnabled) ...[
               SizedBox(
                 width: 48,
                 child: TextField(
-                  controller: TextEditingController(text: state.quickSwitchModifierKey),
+                  controller: TextEditingController(text: widget.state.quickSwitchModifierKey),
                   textAlign: TextAlign.center,
                   maxLength: 1,
                   decoration: const InputDecoration(
@@ -142,23 +199,23 @@ class HomePage extends StatelessWidget {
                     isDense: true,
                     hintText: '0',
                   ),
-                  onSubmitted: callbacks.onChangeQuickSwitchModifier,
+                  onSubmitted: widget.callbacks.onChangeQuickSwitchModifier,
                 ),
               ),
               const SizedBox(width: 8),
             ],
 
             CustomOutlineButton(
-              isValueEnabled: state.isHidHideEnabled,
-              onPressed: () => callbacks.onToggleHidHide(!state.isHidHideEnabled),
+              isValueEnabled: widget.state.isHidHideEnabled,
+              onPressed: () => widget.callbacks.onToggleHidHide(!widget.state.isHidHideEnabled),
               label: 'HidHide',
               tooltipMessage: 'HidHide permite ocultar el dispositivo HID',
             ),
             const SizedBox(width: 8),
 
             CustomOutlineButton(
-              isValueEnabled: state.isMappingEnabled,
-              onPressed: () => callbacks.onToggleMapping(!state.isMappingEnabled),
+              isValueEnabled: widget.state.isMappingEnabled,
+              onPressed: () => widget.callbacks.onToggleMapping(!widget.state.isMappingEnabled),
               label: 'Mapeo',
               tooltipMessage: 'Habilita o deshabilita el mapeo de botones del mando',
             ),
@@ -172,22 +229,22 @@ class HomePage extends StatelessWidget {
             //: Cambiar modo del stick derecho (mouse o mapeable)
             ActionChip(
               avatar: Icon(
-                state.rightStickMode == RightStickMode.mouse
+                widget.state.rightStickMode == RightStickMode.mouse
                     ? Icons.mouse_outlined
                     : Icons.gamepad_outlined,
                 size: 16,
               ),
               label: Text(
-                state.rightStickMode == RightStickMode.mouse
+                widget.state.rightStickMode == RightStickMode.mouse
                     ? 'R-Stick: Mouse'
                     : 'R-Stick: Mapeable',
                 style: const TextStyle(fontSize: 12),
               ),
               onPressed: () {
-                final nextMode = state.rightStickMode == RightStickMode.mouse
+                final nextMode = widget.state.rightStickMode == RightStickMode.mouse
                     ? RightStickMode.mappable
                     : RightStickMode.mouse;
-                callbacks.onChangeRightStickMode(nextMode);
+                widget.callbacks.onChangeRightStickMode(nextMode);
               },
             ),
             const SizedBox(width: 8),
@@ -196,7 +253,7 @@ class HomePage extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () async {
                 final action = await MouseActionPickerDialog.show(context);
-                if (action != null) callbacks.onKeyCaptured(action);
+                if (action != null) widget.callbacks.onKeyCaptured(action);
               },
               icon: const Icon(Icons.mouse_outlined),
               label: const Text('Mapear mouse'),
@@ -204,7 +261,7 @@ class HomePage extends StatelessWidget {
             const SizedBox(width: 8),
             
             //: Sensibilidad del mouse
-            if (state.rightStickMode == RightStickMode.mouse)
+            if (widget.state.rightStickMode == RightStickMode.mouse)
               SizedBox(
                 width: 400,
                 child: Row(
@@ -214,16 +271,16 @@ class HomePage extends StatelessWidget {
                     const Text('Sensibilidad:', style: TextStyle(fontSize: 12)),
                     Expanded(
                       child: Slider(
-                        value: state.mouseSensitivity.clamp(10.0, 200.0),
+                        value: widget.state.mouseSensitivity.clamp(10.0, 200.0),
                         min: 10.0,
                         max: 200.0,
                         divisions: 19,
-                        label: state.mouseSensitivity.round().toString(),
-                        onChanged: callbacks.onChangeMouseSensitivity,
+                        label: widget.state.mouseSensitivity.round().toString(),
+                        onChanged: widget.callbacks.onChangeMouseSensitivity,
                       ),
                     ),
                     Text(
-                      state.mouseSensitivity.round().toString(),
+                      widget.state.mouseSensitivity.round().toString(),
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -238,9 +295,9 @@ class HomePage extends StatelessWidget {
   }
 
   Widget _buildCaptureBanner(BuildContext context) {
-    final text = state.captureStatus == CaptureStatus.listeningKey
+    final text = widget.state.captureStatus == CaptureStatus.listeningKey
       ? 'Paso 1/2: Presiona una tecla en el teclado (ESC para cancelar)...'
-      : 'Paso 2/2: Tecla [${state.pendingKeyLabel}] lista — presiona un botón en el mando...';
+      : 'Paso 2/2: Tecla [${widget.state.pendingKeyLabel}] lista — presiona un botón en el mando...';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -260,7 +317,7 @@ class HomePage extends StatelessWidget {
           Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
           const Spacer(),
           TextButton(
-            onPressed: callbacks.onCancelBind,
+            onPressed: widget.callbacks.onCancelBind,
             child: const Text('Cancelar'),
           ),
         ],
@@ -269,28 +326,28 @@ class HomePage extends StatelessWidget {
   }
 
   Widget _buildActiveView(BuildContext context) {
-    switch (state.viewMode) {
+    switch (widget.state.viewMode) {
 
       case AppViewMode.compact:
-        final keyboardItems = state.bindings.where((b) => !b.isGamepadRemap).toList();
+        final keyboardItems = widget.state.bindings.where((b) => !b.isGamepadRemap).toList();
         return CompactView(
           bindings: keyboardItems,
-          onStartQuickBind: callbacks.onStartQuickBind,
-          onEditBinding: callbacks.onEditBinding,
-          onDeleteBinding: callbacks.onDeleteBinding,
+          onStartQuickBind: widget.callbacks.onStartQuickBind,
+          onEditBinding: widget.callbacks.onEditBinding,
+          onDeleteBinding: widget.callbacks.onDeleteBinding,
         );
 
       case AppViewMode.extended:
         return VirtualKeyboardView(
-          bindings: state.bindings,
-          onKeyTap: (keyId) => callbacks.onEditBinding(keyId),
+          bindings: widget.state.bindings,
+          onKeyTap: (keyId) => widget.callbacks.onEditBinding(keyId),
         );
 
       case AppViewMode.visualController:
         return ControllerVisualMap(
-          bindings: state.bindings,
-          activePressedButton: state.activePressedButton,
-          quickSwitchModifierKey: state.quickSwitchModifierKey,
+          bindings: widget.state.bindings,
+          activePressedButton: widget.state.activePressedButton,
+          quickSwitchModifierKey: widget.state.quickSwitchModifierKey,
           onTapButton: (buttonCode) {
             // Opcional: puedes disparar el flujo de captura o mostrar info
           },
