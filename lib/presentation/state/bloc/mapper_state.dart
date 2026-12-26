@@ -27,6 +27,8 @@ class MapperBlocState extends Equatable {
     String? activeProfileQuickKey,
     bool? isQuickSwitchEnabled,
     String? quickSwitchModifierKey,
+    List<({int index, String name})>? availableControllers,
+    int? selectedControllerIndex,
   }) {
     return MapperBlocState(
       viewState: MapperViewState(
@@ -45,6 +47,8 @@ class MapperBlocState extends Equatable {
         activeProfileQuickKey: activeProfileQuickKey ?? viewState.activeProfileQuickKey,
         isQuickSwitchEnabled: isQuickSwitchEnabled ?? viewState.isQuickSwitchEnabled,
         quickSwitchModifierKey: quickSwitchModifierKey ?? viewState.quickSwitchModifierKey,
+        availableControllers: availableControllers ?? viewState.availableControllers,
+        selectedControllerIndex: selectedControllerIndex ?? viewState.selectedControllerIndex,
       ),
     );
   }
@@ -66,5 +70,7 @@ class MapperBlocState extends Equatable {
         viewState.activeProfileQuickKey,
         viewState.isQuickSwitchEnabled,
         viewState.quickSwitchModifierKey,
+        viewState.availableControllers,
+        viewState.selectedControllerIndex,
       ];
 }

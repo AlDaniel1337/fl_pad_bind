@@ -88,6 +88,13 @@ typedef _SdlGameControllerGetAxisDart = int Function(
   int axis,
 );
 
+typedef _SdlGameControllerNameForIndexC = ffi.Pointer<Utf8> Function(
+  ffi.Int32 joystickIndex,
+);
+typedef _SdlGameControllerNameForIndexDart = ffi.Pointer<Utf8> Function(
+  int joystickIndex,
+);
+
 /// Wrapper ligero de FFI para las funciones esenciales de SDL2.dll.
 class Sdl2Bindings {
   Sdl2Bindings._(this._lib)
@@ -116,6 +123,11 @@ class Sdl2Bindings {
         ),
         gameControllerGetAxis = _lib.lookupFunction<_SdlGameControllerGetAxisC, _SdlGameControllerGetAxisDart>(
           'SDL_GameControllerGetAxis',
+        ),
+        gameControllerNameForIndex = _lib.lookupFunction<
+            _SdlGameControllerNameForIndexC,
+            _SdlGameControllerNameForIndexDart>(
+          'SDL_GameControllerNameForIndex',
         );
 
   final ffi.DynamicLibrary _lib;
@@ -134,4 +146,5 @@ class Sdl2Bindings {
   final _SdlGameControllerUpdateDart gameControllerUpdate;
   final _SdlGameControllerGetButtonDart gameControllerGetButton;
   final _SdlGameControllerGetAxisDart gameControllerGetAxis;
+  final _SdlGameControllerNameForIndexDart gameControllerNameForIndex;
 }

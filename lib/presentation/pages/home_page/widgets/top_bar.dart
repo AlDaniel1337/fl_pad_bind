@@ -26,6 +26,11 @@ class TopBar extends StatelessWidget {
   final VoidCallback onOpenProfiles;
   final VoidCallback onSaveProfile;
   final double mouseSensitivity;
+
+  final List<({int index, String name})>availableControllers;
+  final int? selectedControllerIndex;
+  final VoidCallback onRefreshControllers;
+  final ValueChanged<int> onSelectController;
    
   const TopBar({
     super.key,
@@ -49,6 +54,11 @@ class TopBar extends StatelessWidget {
     required this.onOpenProfiles,
     required this.mouseSensitivity,
     required this.onSaveProfile,
+
+    required this.availableControllers,
+    required this.selectedControllerIndex,
+    required this.onRefreshControllers,
+    required this.onSelectController,
   });
   
   @override
@@ -97,12 +107,54 @@ class TopBar extends StatelessWidget {
                   : Icons.sports_esports_outlined,
               size: 16,
             ),
-            label: Text(
-              activePressedButton != null
-                  ? '$connectedControllerName • [$activePressedButton]'
-                  : (connectedControllerName ?? 'Buscando mando...'),
-              style: const TextStyle(fontSize: 12),
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButton<int>(
+                  value: availableControllers.any(
+                          (c) => c.index == selectedControllerIndex)
+                      ? selectedControllerIndex
+                      : null,
+                  hint: const Text( 'Sin mando',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  isDense: true,
+                  underline: const SizedBox(),
+                  items: availableControllers
+                      .map(
+                        (c) => DropdownMenuItem<int>(
+                          value: c.index,
+                          child: Text(
+                            c.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (idx) {
+                    if (idx != null) onSelectController(idx);
+                  },
+                ),
+
+                Text(
+                  activePressedButton != null
+                      ? ' • [$activePressedButton]'
+                      : '',
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
             ),
+          ),
+          const SizedBox(width: 8),
+          
+          IconButton(
+            tooltip: 'Recargar mandos',
+            icon: const Icon(Icons.refresh, size: 18),
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(),
+            onPressed: onRefreshControllers,
           ),
           const Spacer(),
 

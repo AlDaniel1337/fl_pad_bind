@@ -61,6 +61,8 @@ class MapperViewState {
   final String activeProfileQuickKey;
   final bool isQuickSwitchEnabled;
   final String quickSwitchModifierKey;
+  final List<({int index, String name})> availableControllers;
+  final int? selectedControllerIndex;
 
   const MapperViewState({
     this.viewMode = AppViewMode.compact,
@@ -78,6 +80,8 @@ class MapperViewState {
     this.activeProfileQuickKey = '',
     this.isQuickSwitchEnabled = false,
     this.quickSwitchModifierKey = '0',
+    this.availableControllers = const [],
+    this.selectedControllerIndex,
   });
 
 
@@ -102,6 +106,8 @@ class MapperViewCallbacks {
   final ValueChanged<bool> onToggleQuickSwitch;
   final ValueChanged<String> onChangeQuickSwitchModifier;
   final ValueChanged<String> onChangeProfileQuickKey;
+  final VoidCallback onRefreshControllers;
+  final ValueChanged<int> onSelectController;
 
   const MapperViewCallbacks({
     required this.onChangeViewMode,
@@ -119,6 +125,8 @@ class MapperViewCallbacks {
     required this.onToggleQuickSwitch,
     required this.onChangeQuickSwitchModifier,
     required this.onChangeProfileQuickKey,
+    required this.onRefreshControllers,
+    required this.onSelectController,
   });
 
 }

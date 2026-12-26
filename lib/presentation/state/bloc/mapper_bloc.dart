@@ -70,6 +70,9 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<QuickSwitchModifierChanged>(_onQuickSwitchModifierChanged);
     on<ProfileQuickKeyChanged>(_onProfileQuickKeyChanged);
 
+    on<ControllersRefreshRequested>(_onControllersRefreshRequested);
+    on<ControllerSelected>(_onControllerSelected);
+
     _startPolling();
   }
 
@@ -596,6 +599,54 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     if (updated.id == _activeProfileId) {
       emit(state.copyWith(activeProfileQuickKey: normalized));
     }
+  }
+
+  void _onControllersRefreshRequested(
+    ControllersRefreshRequested event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    final list = _sdlInput.listControllers();
+    final mapped = list.map((c) => (index: c.index, name: c.name)).toList();
+
+    // Si aún no hay mando seleccionado y hay al menos uno, abrir el primero
+    int? activeIdx = _sdlInput.activeIndex >= 0 ? _sdlInput.activeIndex : null;
+    String activeName = state.viewState.connectedControllerName ?? 'Sin mando';
+
+    if (activeIdx == null && list.isNotEmpty) {
+      if (_sdlInput.selectController(list.first.index)) {
+        activeIdx = list.first.index;
+        activeName = list.first.name;
+      }
+    }
+
+    emit(
+      state.copyWith(
+        availableControllers: mapped,
+        selectedControllerIndex: activeIdx,
+        connectedControllerName: activeName,
+      ),
+    );
+  }
+
+  void _onControllerSelected(
+    ControllerSelected event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    _releaseAllHeldKeys();
+    final ok = _sdlInput.selectController(event.index);
+    if (!ok) return;
+
+    final selected = state.viewState.availableControllers
+        .where((c) => c.index == event.index)
+        .firstOrNull;
+
+    emit(
+      state.copyWith(
+        selectedControllerIndex: event.index,
+        connectedControllerName: selected?.name ?? 'Mando ${event.index}',
+        clearPressedButton: true,
+      ),
+    );
   }
 
   @override

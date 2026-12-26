@@ -190,6 +190,11 @@ class _HomePageState extends State<HomePage> {
       onOpenProfiles: widget.callbacks.onOpenProfiles,
       onSaveProfile: widget.callbacks.onSaveProfile,
       mouseSensitivity: widget.state.mouseSensitivity,
+
+      availableControllers: widget.state.availableControllers,
+      selectedControllerIndex: widget.state.selectedControllerIndex,
+      onRefreshControllers: widget.callbacks.onRefreshControllers,
+      onSelectController: widget.callbacks.onSelectController,
     );
   }
 

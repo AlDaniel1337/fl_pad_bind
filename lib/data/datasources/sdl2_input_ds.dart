@@ -13,6 +13,9 @@ class Sdl2InputDataSource {
   String? _deviceName;
   bool _initialized = false;
 
+  int _selectedIndex = -1;
+  int get activeIndex => _selectedIndex;
+
   /// Mapa de botones estándar SDL2 -> nombres neutrales del esquema JSON.
   static const Map<int, String> _buttonMap = {
     SdlButton.a: 'south',
@@ -135,4 +138,53 @@ class Sdl2InputDataSource {
 
   double _normalizeStick(int raw) => (raw / 32767.0).clamp(-1.0, 1.0);
   double _normalizeTrigger(int raw) => (raw / 32767.0).clamp(0.0, 1.0);
+
+  /// Lista todos los mandos compatibles conectados en este momento.
+  List<ConnectedControllerInfo> listControllers() {
+    _sdl.gameControllerUpdate();
+    final total = _sdl.numJoysticks();
+    final result = <ConnectedControllerInfo>[];
+
+    for (var i = 0; i < total; i++) {
+      if (_sdl.isGameController(i) == 1) {
+        final ptr = _sdl.gameControllerNameForIndex(i);
+        final name = ptr == ffi.nullptr ? 'Mando $i' : ptr.toDartString();
+        result.add(ConnectedControllerInfo(index: i, name: name));
+      }
+    }
+    return result;
+  }
+
+  /// Cierra el mando actual y abre el mando en [index].
+  bool selectController(int index) {
+    if (_controller != null && _controller != ffi.nullptr) {
+      _sdl.gameControllerClose(_controller!);
+      _controller = null;
+    }
+
+    final handle = _sdl.gameControllerOpen(index);
+    if (handle == ffi.nullptr) {
+      _selectedIndex = -1;
+      _deviceName = 'Sin mando';
+      return false;
+    }
+
+    _controller = handle;
+    _selectedIndex = index;
+    final ptr = _sdl.gameControllerName(handle);
+    _deviceName = ptr == ffi.nullptr ? 'Mando $index' : ptr.toDartString();
+    return true;
+  }
+}
+
+
+
+class ConnectedControllerInfo {
+  const ConnectedControllerInfo({
+    required this.index,
+    required this.name,
+  });
+
+  final int index;
+  final String name;
 }

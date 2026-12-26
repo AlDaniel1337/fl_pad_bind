@@ -21,7 +21,8 @@ class BlocMapperAdapter extends StatelessWidget {
       onToggleQuickSwitch: (enabled) => bloc.add(QuickSwitchToggled(enabled)),
       onChangeQuickSwitchModifier: (key) => bloc.add(QuickSwitchModifierChanged(key)),
       onChangeProfileQuickKey: (key) => bloc.add(ProfileQuickKeyChanged(bloc.activeProfileId, key)),
-              
+      onRefreshControllers: () => bloc.add(const ControllersRefreshRequested()),
+      onSelectController: (index) => bloc.add(ControllerSelected(index)),
       onOpenProfiles: () {
         Navigator.of(context).push(
           MaterialPageRoute(

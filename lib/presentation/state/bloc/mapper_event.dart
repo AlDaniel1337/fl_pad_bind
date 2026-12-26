@@ -110,3 +110,12 @@ final class ProfileQuickKeyChanged extends MapperEvent {
   final String profileId;
   final String quickKey;
 }
+
+final class ControllersRefreshRequested extends MapperEvent {
+  const ControllersRefreshRequested();
+}
+
+final class ControllerSelected extends MapperEvent {
+  const ControllerSelected(this.index);
+  final int index;
+}
