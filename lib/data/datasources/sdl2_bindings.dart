@@ -95,6 +95,15 @@ typedef _SdlGameControllerNameForIndexDart = ffi.Pointer<Utf8> Function(
   int joystickIndex,
 );
 
+typedef _SdlSetHintC = ffi.Int32 Function(
+  ffi.Pointer<Utf8> name,
+  ffi.Pointer<Utf8> value,
+);
+typedef _SdlSetHintDart = int Function(
+  ffi.Pointer<Utf8> name,
+  ffi.Pointer<Utf8> value,
+);
+
 /// Wrapper ligero de FFI para las funciones esenciales de SDL2.dll.
 class Sdl2Bindings {
   Sdl2Bindings._(this._lib)
@@ -128,6 +137,11 @@ class Sdl2Bindings {
             _SdlGameControllerNameForIndexC,
             _SdlGameControllerNameForIndexDart>(
           'SDL_GameControllerNameForIndex',
+        ),
+        setHint = _lib.lookupFunction<
+            _SdlSetHintC,
+            _SdlSetHintDart>(
+          'SDL_SetHint'
         );
 
   final ffi.DynamicLibrary _lib;
@@ -147,4 +161,5 @@ class Sdl2Bindings {
   final _SdlGameControllerGetButtonDart gameControllerGetButton;
   final _SdlGameControllerGetAxisDart gameControllerGetAxis;
   final _SdlGameControllerNameForIndexDart gameControllerNameForIndex;
+  final _SdlSetHintDart setHint;
 }

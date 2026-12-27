@@ -38,8 +38,12 @@ class Sdl2InputDataSource {
   /// Inicializa el subsistema GameController de SDL2.
   bool init() {
     if (_initialized) return true;
+
+    _applySwitchHints();
+
     final result = _sdl.init(sdlInitGameController);
     _initialized = result == 0;
+
     return _initialized;
   }
 
@@ -64,7 +68,6 @@ class Sdl2InputDataSource {
     return false;
   }
 
-  /// Actualiza SDL2 y devuelve el snapshot actual del mando.
   /// Actualiza SDL2 y devuelve el snapshot actual del mando.
   GamepadState poll({
     double stickDeadzone = 0.45,
@@ -174,6 +177,26 @@ class Sdl2InputDataSource {
     final ptr = _sdl.gameControllerName(handle);
     _deviceName = ptr == ffi.nullptr ? 'Mando $index' : ptr.toDartString();
     return true;
+  }
+
+  /// Aplica las configuraciones específicas para los Joy-Con de Nintendo Switch.
+  void _applySwitchHints() {
+    final hints = {
+      'SDL_JOYSTICK_HIDAPI_JOY_CONS': '1',
+      'SDL_JOYSTICK_HIDAPI_COMBINE_JOY_CONS': '1',
+      'SDL_JOYSTICK_HIDAPI_VERTICAL_JOY_CONS': '1',
+    };
+
+    final valOne = '1'.toNativeUtf8();
+    try {
+      for (final entry in hints.entries) {
+        final keyPtr = entry.key.toNativeUtf8();
+        _sdl.setHint(keyPtr, valOne);
+        calloc.free(keyPtr);
+      }
+    } finally {
+      calloc.free(valOne);
+    }
   }
 }
 
