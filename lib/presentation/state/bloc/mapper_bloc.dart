@@ -447,12 +447,15 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       bindings: state.viewState.bindings,
       mouseSensitivity: state.viewState.mouseSensitivity,
       activeProfileQuickKey: state.viewState.activeProfileQuickKey,
+      quickSwitchKey: state.viewState.activeProfileQuickKey,
     );
     await _profileStorage.save(model);
     _profiles = await _profileStorage.loadAll();
+
     emit(state.copyWith(
       hasUnsavedChanges: false,
       activeProfileQuickKey: state.viewState.activeProfileQuickKey,
+      quickSwitchModifierKey: state.viewState.quickSwitchModifierKey,
     ));
   }
 
