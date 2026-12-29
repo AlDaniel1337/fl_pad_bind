@@ -56,27 +56,6 @@ class LocalJsonProfileDataSource {
     return file.writeAsString(content);
   }
 
-
-  /// Importa un archivo .json externo copiándolo dentro de la carpeta de perfiles.
-  Future<ControllerProfileModel> importFromFile(String sourcePath) async {
-    final sourceFile = File(sourcePath);
-    final raw = await sourceFile.readAsString();
-    final jsonMap = jsonDecode(raw) as Map<String, dynamic>;
-    final profile = ControllerProfileModel.fromJson(jsonMap);
-    await save(profile);
-    return profile;
-  }
-
-  /// Exporta un perfil hacia una ruta elegida por el usuario.
-  Future<File> exportToFile(
-    ControllerProfileModel profile,
-    String destinationPath,
-  ) async {
-    final file = File(destinationPath);
-    final content = _encoder.convert(profile.toJson());
-    return file.writeAsString(content);
-  }
-
   String _sanitizeFileName(String name) {
     final lower = name.trim().toLowerCase();
     final cleaned = lower.replaceAll(RegExp(r'[^a-z0-9_\-]+'), '_');
@@ -127,7 +106,9 @@ class LocalJsonProfileDataSource {
     String filePath,
     List<ControllerProfileModel> profiles,
   ) async {
-    final file = File(filePath);
+    final normalizedPath =
+        filePath.toLowerCase().endsWith('.json') ? filePath : '$filePath.json';
+    final file = File(normalizedPath);
     final payload = {
       'schemaVersion': 2,
       'updatedAt': DateTime.now().toUtc().toIso8601String(),

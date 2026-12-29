@@ -64,7 +64,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<ProfileCreated>(_onProfileCreated);
     on<ProfileDeleted>(_onProfileDeleted);
     on<ProfileImported>(_onProfileImported);
-    on<ProfileExported>(_onProfileExported);
+    on<ProfilesBundleExported>(_onProfilesBundleExported);
 
     on<QuickSwitchToggled>(_onQuickSwitchToggled);
     on<QuickSwitchModifierChanged>(_onQuickSwitchModifierChanged);
@@ -542,20 +542,32 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     }
   }
 
+  /// Importa un archivo JSON como paquete:
+  /// - Reemplaza la lista en memoria (_profiles).
+  /// - Guarda _loadedBundlePath para que "Guardar" actualice solo el perfil activo en ese archivo.
+  /// - NO modifica ni copia el archivo JSON original.
   Future<void> _onProfileImported(
     ProfileImported event,
     Emitter<MapperBlocState> emit,
   ) async {
-    final imported = await _profileStorage.importFromFile(event.filePath);
-    _profiles = await _profileStorage.loadAll();
-    add(ProfileSelected(imported));
+    final loaded = await _profileStorage.loadBundleFromFile(event.filePath);
+    if (loaded.isEmpty) return;
+
+    _loadedBundlePath = event.filePath;
+    _profiles = loaded;
+    add(ProfileSelected(_profiles.first));
   }
 
-  Future<void> _onProfileExported(
-    ProfileExported event,
+  /// Exporta únicamente los perfiles seleccionados hacia un nuevo archivo JSON.
+  Future<void> _onProfilesBundleExported(
+    ProfilesBundleExported event,
     Emitter<MapperBlocState> emit,
   ) async {
-    await _profileStorage.exportToFile(event.profile, event.destinationPath);
+    if (event.profiles.isEmpty) return;
+    await _profileStorage.saveBundleToFile(
+      event.destinationPath,
+      event.profiles,
+    );
   }
 
   void _onMouseSensitivityChanged(

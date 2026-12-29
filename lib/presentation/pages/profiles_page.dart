@@ -1,9 +1,18 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_bind/presentation/widgets/confirm_action_dialog.dart';
+import 'package:pad_bind/presentation/widgets/export_profiles_dialog.dart';
 import '../../data/models/controller_profile_model.dart';
 
-typedef CustomCallback = void Function(ControllerProfileModel profile, String value);
+typedef CustomCallback = void Function(
+  ControllerProfileModel 
+  profile, String value
+);
+
+typedef ExportBundleCallback = void Function(
+  List<ControllerProfileModel> selected,
+  String destinationPath,
+);
 
 class ProfilesPage extends StatelessWidget {
   const ProfilesPage({
@@ -14,7 +23,7 @@ class ProfilesPage extends StatelessWidget {
     required this.onCreateProfile,
     required this.onDeleteProfile,
     required this.onImportProfile,
-    required this.onExportProfile,
+    required this.onExportBundle,
     required this.onDuplicateProfile,
     required this.onChangeProfileQuickKey,
   });
@@ -25,7 +34,7 @@ class ProfilesPage extends StatelessWidget {
   final ValueChanged<String> onCreateProfile;
   final ValueChanged<ControllerProfileModel> onDeleteProfile;
   final ValueChanged<String> onImportProfile;
-  final CustomCallback onExportProfile;
+  final ExportBundleCallback onExportBundle;
   final CustomCallback onDuplicateProfile;
   final CustomCallback onChangeProfileQuickKey;
 
@@ -118,9 +127,9 @@ class ProfilesPage extends StatelessWidget {
                           onPressed: () => _showDuplicateDialog(context, profile),
                         ),
                         IconButton(
-                          tooltip: 'Exportar JSON',
-                          icon: const Icon(Icons.download_outlined, size: 20),
-                          onPressed: () => _handleExport(context, profile),
+                          tooltip: 'Exportar perfiles seleccionados',
+                          icon: const Icon(Icons.file_upload_outlined),
+                          onPressed: profiles.isEmpty ? null : () => _handleExportBundle(context),
                         ),
                         IconButton(
                           tooltip: 'Eliminar perfil',
@@ -193,20 +202,22 @@ class ProfilesPage extends StatelessWidget {
     }
   }
 
-  Future<void> _handleExport(
-    BuildContext context,
-    ControllerProfileModel profile,
-  ) async {
+  Future<void> _handleExportBundle(BuildContext context) async {
+    final selected = await ExportProfilesDialog.show(context, profiles);
+    if (selected == null || selected.isEmpty) return;
+
     final path = await FilePicker.platform.saveFile(
-      dialogTitle: 'Exportar perfil',
-      fileName: '${profile.name}.json',
+      dialogTitle: 'Guardar paquete de perfiles',
+      fileName: 'padbind_perfiles.json',
       type: FileType.custom,
       allowedExtensions: ['json'],
     );
     if (path != null) {
-      onExportProfile(profile, path);
+      final finalPath =
+          path.toLowerCase().endsWith('.json') ? path : '$path.json';
+      onExportBundle(selected, finalPath);
     }
-  }
+}
 
   Future<void> _showDuplicateDialog(
     BuildContext context,

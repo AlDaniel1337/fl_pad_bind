@@ -78,9 +78,9 @@ final class ProfileImported extends MapperEvent {
   final String filePath;
 }
 
-final class ProfileExported extends MapperEvent {
-  const ProfileExported(this.profile, this.destinationPath);
-  final ControllerProfileModel profile;
+final class ProfilesBundleExported extends MapperEvent {
+  const ProfilesBundleExported(this.profiles, this.destinationPath);
+  final List<ControllerProfileModel> profiles;
   final String destinationPath;
 }
 

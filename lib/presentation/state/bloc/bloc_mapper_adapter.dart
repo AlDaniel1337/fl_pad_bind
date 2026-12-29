@@ -36,7 +36,7 @@ class BlocMapperAdapter extends StatelessWidget {
                   onCreateProfile: (name) => bloc.add(ProfileCreated(name)),
                   onDeleteProfile: (p) => bloc.add(ProfileDeleted(p)),
                   onImportProfile: (path) => bloc.add(ProfileImported(path)),
-                  onExportProfile: (p, dest) => bloc.add(ProfileExported(p, dest)),
+                  onExportBundle: (selected, dest) => bloc.add(ProfilesBundleExported(selected, dest)),
                   onDuplicateProfile: (p, newName) => bloc.add(ProfileDuplicated(p, newName)),
                   onChangeProfileQuickKey: (p, key) => bloc.add(ProfileQuickKeyChanged(p.id, key)),
                 ),
