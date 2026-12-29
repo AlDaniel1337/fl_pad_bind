@@ -23,6 +23,9 @@ class BlocMapperAdapter extends StatelessWidget {
       onChangeProfileQuickKey: (key) => bloc.add(ProfileQuickKeyChanged(bloc.activeProfileId, key)),
       onRefreshControllers: () => bloc.add(const ControllersRefreshRequested()),
       onSelectController: (index) => bloc.add(ControllerSelected(index)),
+      onTogglePrecisionMode: (v) => bloc.add(PrecisionModeToggled(v)),
+      onChangePrecisionTriggerKey: (k) => bloc.add(PrecisionTriggerKeyChanged(k)),
+      onChangePrecisionSensitivity: (v) => bloc.add(PrecisionSensitivityChanged(v)),
       onOpenProfiles: () {
         Navigator.of(context).push(
           MaterialPageRoute(

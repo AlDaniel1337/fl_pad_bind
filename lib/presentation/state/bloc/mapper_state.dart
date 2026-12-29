@@ -29,6 +29,9 @@ class MapperBlocState extends Equatable {
     String? quickSwitchModifierKey,
     List<({int index, String name})>? availableControllers,
     int? selectedControllerIndex,
+    bool? isPrecisionModeEnabled,
+    String? precisionTriggerKey,
+    double? precisionSensitivity,
   }) {
     return MapperBlocState(
       viewState: MapperViewState(
@@ -49,6 +52,9 @@ class MapperBlocState extends Equatable {
         quickSwitchModifierKey: quickSwitchModifierKey ?? viewState.quickSwitchModifierKey,
         availableControllers: availableControllers ?? viewState.availableControllers,
         selectedControllerIndex: selectedControllerIndex ?? viewState.selectedControllerIndex,
+        isPrecisionModeEnabled: isPrecisionModeEnabled ?? viewState.isPrecisionModeEnabled,
+        precisionTriggerKey: precisionTriggerKey ?? viewState.precisionTriggerKey,
+        precisionSensitivity: precisionSensitivity ?? viewState.precisionSensitivity,
       ),
     );
   }
@@ -72,5 +78,8 @@ class MapperBlocState extends Equatable {
         viewState.quickSwitchModifierKey,
         viewState.availableControllers,
         viewState.selectedControllerIndex,
+        viewState.isPrecisionModeEnabled,
+        viewState.precisionTriggerKey,
+        viewState.precisionSensitivity,
       ];
 }

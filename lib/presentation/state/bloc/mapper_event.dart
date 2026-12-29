@@ -125,3 +125,18 @@ final class ProfileRenamed extends MapperEvent {
   final String profileId;
   final String newName;
 }
+
+final class PrecisionModeToggled extends MapperEvent {
+  const PrecisionModeToggled(this.enabled);
+  final bool enabled;
+}
+
+final class PrecisionTriggerKeyChanged extends MapperEvent {
+  const PrecisionTriggerKeyChanged(this.key);
+  final String key;
+}
+
+final class PrecisionSensitivityChanged extends MapperEvent {
+  const PrecisionSensitivityChanged(this.sensitivity);
+  final double sensitivity;
+}

@@ -58,6 +58,9 @@ class MapperViewState {
   final List<BindingRowItem> bindings;
   final RightStickMode rightStickMode;
   final double mouseSensitivity;
+  final bool isPrecisionModeEnabled;
+  final String precisionTriggerKey;
+  final double precisionSensitivity;
   final String activeProfileQuickKey;
   final bool isQuickSwitchEnabled;
   final String quickSwitchModifierKey;
@@ -77,6 +80,9 @@ class MapperViewState {
     this.bindings = const [],
     this.rightStickMode = RightStickMode.mouse,
     this.mouseSensitivity = 42.0,
+    this.isPrecisionModeEnabled = false,
+    this.precisionTriggerKey = 'alt',
+    this.precisionSensitivity = 5.0,
     this.activeProfileQuickKey = '',
     this.isQuickSwitchEnabled = false,
     this.quickSwitchModifierKey = '0',
@@ -94,6 +100,9 @@ class MapperViewCallbacks {
   final ValueChanged<AppViewMode> onChangeViewMode;
   final ValueChanged<bool> onToggleMapping;
   final ValueChanged<bool> onToggleHidHide;
+  final ValueChanged<bool> onTogglePrecisionMode;
+  final ValueChanged<String> onChangePrecisionTriggerKey;
+  final ValueChanged<double> onChangePrecisionSensitivity;
   final VoidCallback onOpenProfiles;
   final VoidCallback onSaveProfile;
   final VoidCallback onStartQuickBind;
@@ -127,6 +136,9 @@ class MapperViewCallbacks {
     required this.onChangeProfileQuickKey,
     required this.onRefreshControllers,
     required this.onSelectController,
+    required this.onTogglePrecisionMode,
+    required this.onChangePrecisionTriggerKey,
+    required this.onChangePrecisionSensitivity,
   });
 
 }

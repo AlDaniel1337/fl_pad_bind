@@ -56,6 +56,9 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<KeyCaptured>(_onKeyCaptured);
     on<RightStickModeChanged>(_onRightStickModeChanged);
     on<MouseSensitivityChanged>(_onMouseSensitivityChanged);
+    on<PrecisionModeToggled>(_onPrecisionModeToggled);
+    on<PrecisionTriggerKeyChanged>(_onPrecisionTriggerKeyChanged);
+    on<PrecisionSensitivityChanged>(_onPrecisionSensitivityChanged);
 
     on<ProfileDuplicated>(_onProfileDuplicated);
 
@@ -209,7 +212,6 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   ) {
     final pad = event.gamepad;
 
-    //
     final isRightStickMouse = state.viewState.rightStickMode == RightStickMode.mouse;
 
     final currentButtons = isRightStickMouse
@@ -301,15 +303,28 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       }
 
       if (state.viewState.isMappingEnabled &&
-        state.viewState.captureStatus == CaptureStatus.idle &&
-        isRightStickMouse
-      ){
+          state.viewState.captureStatus == CaptureStatus.idle &&
+          isRightStickMouse
+      ) {
         const deadzone = 0.12;
-        final sensitivity = state.viewState.mouseSensitivity;
+
+        // Verifica si el modo de precisión está habilitado y la tecla activadora se mantiene presionada
+        final precisionKey = state.viewState.precisionTriggerKey.toLowerCase();
+        final isHoldingPrecision = state.viewState.isPrecisionModeEnabled &&
+            precisionKey.isNotEmpty &&
+            currentButtons
+                .expand((b) => _resolveKeysForButton(b))
+                .map((k) => k.toLowerCase())
+                .contains(precisionKey);
+
+        final sensitivity = isHoldingPrecision
+            ? state.viewState.precisionSensitivity
+            : state.viewState.mouseSensitivity;
 
         double applyCurve(double axis) {
           final abs = axis.abs();
           if (abs <= deadzone) return 0.0;
+
           // Normaliza [deadzone..1.0] -> [0.0..1.0] y aplica curva cuadrática suave
           final normalized = (abs - deadzone) / (1.0 - deadzone);
           return (normalized * normalized) * axis.sign;
@@ -454,6 +469,9 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       isHidHideEnabled: state.viewState.isHidHideEnabled,
       quickSwitchKey: state.viewState.activeProfileQuickKey,
       bindings: state.viewState.bindings,
+      isPrecisionModeEnabled: state.viewState.isPrecisionModeEnabled,
+      precisionTriggerKey: state.viewState.precisionTriggerKey,
+      precisionSensitivity: state.viewState.precisionSensitivity,
     );
 
     // Actualizar en memoria
@@ -490,6 +508,9 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
         hasUnsavedChanges: false,
         mouseSensitivity: event.profile.mouseSensitivity,
         activeProfileQuickKey: event.profile.quickSwitchKey,
+        isPrecisionModeEnabled: event.profile.isPrecisionModeEnabled,
+        precisionTriggerKey: event.profile.precisionTriggerKey,
+        precisionSensitivity: event.profile.precisionSensitivity,
       ),
     );
   }
@@ -595,6 +616,9 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       isHidHideEnabled: event.sourceProfile.isHidHideEnabled,
       quickSwitchKey: '', // Evita duplicar la tecla de cambio rápido
       bindings: List<BindingRowItem>.from(event.sourceProfile.bindings),
+      isPrecisionModeEnabled: event.sourceProfile.isPrecisionModeEnabled,
+      precisionTriggerKey: event.sourceProfile.precisionTriggerKey,
+      precisionSensitivity: event.sourceProfile.precisionSensitivity,
     );
 
     _profiles = [..._profiles, copy];
@@ -636,6 +660,9 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       isHidHideEnabled: current.isHidHideEnabled,
       quickSwitchKey: normalized,
       bindings: current.bindings,
+      isPrecisionModeEnabled: current.isPrecisionModeEnabled,
+      precisionTriggerKey: current.precisionTriggerKey,
+      precisionSensitivity: current.precisionSensitivity,
     );
 
     _profiles[idx] = updated;
@@ -720,6 +747,9 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       isHidHideEnabled: current.isHidHideEnabled,
       quickSwitchKey: current.quickSwitchKey,
       bindings: current.bindings,
+      isPrecisionModeEnabled: current.isPrecisionModeEnabled,
+      precisionTriggerKey: current.precisionTriggerKey,
+      precisionSensitivity: current.precisionSensitivity,
     );
 
     _profiles[idx] = renamed;
@@ -735,6 +765,42 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     } else {
       emit(state.copyWith(hasUnsavedChanges: true));
     }
+  }
+
+  void _onPrecisionModeToggled(
+    PrecisionModeToggled event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        isPrecisionModeEnabled: event.enabled,
+        hasUnsavedChanges: true,
+      ),
+    );
+  }
+
+  void _onPrecisionTriggerKeyChanged(
+    PrecisionTriggerKeyChanged event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        precisionTriggerKey: event.key.trim().toLowerCase(),
+        hasUnsavedChanges: true,
+      ),
+    );
+  }
+
+  void _onPrecisionSensitivityChanged(
+    PrecisionSensitivityChanged event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        precisionSensitivity: event.sensitivity,
+        hasUnsavedChanges: true,
+      ),
+    );
   }
 
   @override

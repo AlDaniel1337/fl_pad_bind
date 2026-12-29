@@ -195,6 +195,13 @@ class _HomePageState extends State<HomePage> {
       selectedControllerIndex: widget.state.selectedControllerIndex,
       onRefreshControllers: widget.callbacks.onRefreshControllers,
       onSelectController: widget.callbacks.onSelectController,
+
+      precisionSensitivity: widget.state.precisionSensitivity,
+      onChangePrecisionSensitivity: widget.callbacks.onChangePrecisionSensitivity,
+      onTogglePrecisionMode: widget.callbacks.onTogglePrecisionMode,
+      precisionTriggerKey: widget.state.precisionTriggerKey,
+      onChangePrecisionTriggerKey: widget.callbacks.onChangePrecisionTriggerKey,
+      isPrecisionModeEnabled: widget.state.isPrecisionModeEnabled,
     );
   }
 

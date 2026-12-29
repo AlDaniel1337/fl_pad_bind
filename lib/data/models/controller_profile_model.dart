@@ -8,6 +8,9 @@ class ControllerProfileModel {
     this.schemaVersion = 1,
     this.rightStickMode = RightStickMode.mouse,
     this.mouseSensitivity = 42.0,
+    this.isPrecisionModeEnabled = false,
+    this.precisionTriggerKey = 'alt',
+    this.precisionSensitivity = 5.0,
     this.isHidHideEnabled = false,
     this.quickSwitchKey = '',
     this.bindings = const [],
@@ -20,6 +23,9 @@ class ControllerProfileModel {
   final int schemaVersion;
   final RightStickMode rightStickMode;
   final double mouseSensitivity;
+  final bool isPrecisionModeEnabled;
+  final String precisionTriggerKey;
+  final double precisionSensitivity;
   final bool isHidHideEnabled;
   final String quickSwitchKey;
   final List<BindingRowItem> bindings;
@@ -38,6 +44,9 @@ class ControllerProfileModel {
           ? RightStickMode.mappable
           : RightStickMode.mouse,
       mouseSensitivity: json['mouseSensitivity'] as double? ?? 42.0,
+      isPrecisionModeEnabled: json['isPrecisionModeEnabled'] as bool? ?? false,
+      precisionTriggerKey: (json['precisionTriggerKey'] as String?)?.trim().toLowerCase() ?? 'alt',
+      precisionSensitivity: (json['precisionSensitivity'] as num?)?.toDouble() ?? 5.0,
       isHidHideEnabled: json['isHidHideEnabled'] as bool? ?? false,
       quickSwitchKey: (json['quickSwitchKey'] as String?)?.trim().toLowerCase() ?? '',
       activeProfileQuickKey: (json['activeProfileQuickKey'] as String?)?.trim().toLowerCase() ?? '',
@@ -63,6 +72,9 @@ class ControllerProfileModel {
           ? 'mappable'
           : 'mouse',
       'mouseSensitivity': mouseSensitivity,
+      'isPrecisionModeEnabled': isPrecisionModeEnabled,
+      'precisionTriggerKey': precisionTriggerKey,
+      'precisionSensitivity': precisionSensitivity,
       'isHidHideEnabled': isHidHideEnabled,
       'quickSwitchKey': quickSwitchKey,
       'activeProfileQuickKey': activeProfileQuickKey,

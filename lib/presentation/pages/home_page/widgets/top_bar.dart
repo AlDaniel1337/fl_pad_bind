@@ -31,6 +31,13 @@ class TopBar extends StatelessWidget {
   final int? selectedControllerIndex;
   final VoidCallback onRefreshControllers;
   final ValueChanged<int> onSelectController;
+
+  final double precisionSensitivity;
+  final ValueChanged<double> onChangePrecisionSensitivity;
+  final ValueChanged<bool>? onTogglePrecisionMode;
+  final String precisionTriggerKey;
+  final bool isPrecisionModeEnabled;
+  final ValueChanged<String> onChangePrecisionTriggerKey;
    
   const TopBar({
     super.key,
@@ -59,6 +66,13 @@ class TopBar extends StatelessWidget {
     required this.selectedControllerIndex,
     required this.onRefreshControllers,
     required this.onSelectController,
+    
+    required this.precisionSensitivity,
+    required this.onChangePrecisionSensitivity,
+    required this.onTogglePrecisionMode,
+    required this.precisionTriggerKey,
+    required this.onChangePrecisionTriggerKey,
+    required this.isPrecisionModeEnabled,
   });
   
   @override
@@ -168,19 +182,11 @@ class TopBar extends StatelessWidget {
           const SizedBox(width: 8),
 
           if (isQuickSwitchEnabled) ...[
-            SizedBox(
-              width: 48,
-              child: TextField(
-                controller: TextEditingController(text: quickSwitchModifierKey),
-                textAlign: TextAlign.center,
-                maxLength: 1,
-                decoration: const InputDecoration(
-                  counterText: '',
-                  isDense: true,
-                  hintText: '0',
-                ),
-                onSubmitted: onChangeQuickSwitchModifier,
-              ),
+            _keyboardKeyBox(
+              key: quickSwitchModifierKey,
+              onSubmitted: onChangeQuickSwitchModifier,
+              label: 'Tecla',
+              hint: '0',
             ),
             const SizedBox(width: 8),
           ],
@@ -248,7 +254,7 @@ class TopBar extends StatelessWidget {
           //: Sensibilidad del mouse
           if (rightStickMode == RightStickMode.mouse)
             SizedBox(
-              width: 400,
+              width: 300,
               child: Row(
                 children: [
                   const Icon(Icons.speed, size: 16),
@@ -271,9 +277,89 @@ class TopBar extends StatelessWidget {
                 ],
               ),
             ),
+          const Spacer(),
+          
+          //: Sensibilidad del mouse
+          if (rightStickMode == RightStickMode.mouse) ...[
+
+            // Slider normal existente...
+            SizedBox(
+              width: 300,
+              child: Row(
+                children: [
+                  const Icon(Icons.my_location, size: 16),
+                  const SizedBox(width: 8),
+                  const Text('Modo preciso', style: TextStyle(fontSize: 12)),
+                  Switch(
+                    value: isPrecisionModeEnabled,
+                    onChanged: onTogglePrecisionMode,
+                  ),
+                  if (isPrecisionModeEnabled) ...[
+                    const SizedBox(width: 8),
+                    _keyboardKeyBox(
+                      key: precisionTriggerKey,
+                      onSubmitted: onChangePrecisionTriggerKey,
+                      label: 'Tecla',
+                      hint: 'alt',
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (isPrecisionModeEnabled) _precisionModeSlider(),
+          ],
           const SizedBox(width: 8),
         ],
       );
+  }
+
+  SizedBox _keyboardKeyBox({
+    required String key,
+    required ValueChanged<String> onSubmitted,
+    required String label,
+    required String hint,
+  }) {
+    return SizedBox(
+      width: 72,
+      child: TextField(
+        controller: TextEditingController(text: key),
+        textAlign: TextAlign.center,
+        decoration: InputDecoration(
+          isDense: true,
+          labelText: label,
+          hintText: hint,
+          border: const OutlineInputBorder(),
+        ),
+        onSubmitted: onSubmitted,
+      ),
+    );
+  }
+
+  SizedBox _precisionModeSlider() {
+    return SizedBox(
+      width: 300,
+      child: Row(
+        children: [
+          const Icon(Icons.slow_motion_video, size: 16),
+          const SizedBox(width: 8),
+          const Text('Precisión:', style: TextStyle(fontSize: 12)),
+          Expanded(
+            child: Slider(
+              value: precisionSensitivity.clamp(5.0, 50.0),
+              min: 5.0,
+              max: 50.0,
+              divisions: 9,
+              label: precisionSensitivity.round().toString(),
+              onChanged: onChangePrecisionSensitivity,
+            ),
+          ),
+          Text(
+            precisionSensitivity.round().toString(),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
   }
 
 }
