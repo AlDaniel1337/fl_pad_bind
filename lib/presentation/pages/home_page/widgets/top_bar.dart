@@ -172,6 +172,32 @@ class TopBar extends StatelessWidget {
           ),
           const Spacer(),
 
+          //: Botón de modo preciso
+          CustomOutlineButton(
+              isValueEnabled: isPrecisionModeEnabled,
+              onPressed: () => onTogglePrecisionMode == null 
+                ? {} 
+                : onTogglePrecisionMode!(!isPrecisionModeEnabled),
+              label: 'Modo preciso',
+              tooltipMessage: 'Activa o desactiva el modo preciso',
+            ),
+          SizedBox(
+            child: Row(
+              children: [
+                if (isPrecisionModeEnabled) ...[
+                  const SizedBox(width: 8),
+                  _keyboardKeyBox(
+                    key: precisionTriggerKey,
+                    onSubmitted: onChangePrecisionTriggerKey,
+                    label: 'Tecla',
+                    hint: 'alt',
+                  ),
+                ],
+                const SizedBox(width: 8),
+              ],
+            ),
+          ),
+
           //: Botón de cambio rápido de perfiles
           CustomOutlineButton(
             isValueEnabled: isQuickSwitchEnabled,
@@ -279,33 +305,8 @@ class TopBar extends StatelessWidget {
             ),
           const Spacer(),
           
-          //: Sensibilidad del mouse
+          //: Sensibilidad del mouse en modo preciso
           if (rightStickMode == RightStickMode.mouse) ...[
-
-            // Slider normal existente...
-            SizedBox(
-              width: 300,
-              child: Row(
-                children: [
-                  const Icon(Icons.my_location, size: 16),
-                  const SizedBox(width: 8),
-                  const Text('Modo preciso', style: TextStyle(fontSize: 12)),
-                  Switch(
-                    value: isPrecisionModeEnabled,
-                    onChanged: onTogglePrecisionMode,
-                  ),
-                  if (isPrecisionModeEnabled) ...[
-                    const SizedBox(width: 8),
-                    _keyboardKeyBox(
-                      key: precisionTriggerKey,
-                      onSubmitted: onChangePrecisionTriggerKey,
-                      label: 'Tecla',
-                      hint: 'alt',
-                    ),
-                  ],
-                ],
-              ),
-            ),
             if (isPrecisionModeEnabled) _precisionModeSlider(),
           ],
           const SizedBox(width: 8),
