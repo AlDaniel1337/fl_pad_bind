@@ -119,3 +119,9 @@ final class ControllerSelected extends MapperEvent {
   const ControllerSelected(this.index);
   final int index;
 }
+
+final class ProfileRenamed extends MapperEvent {
+  const ProfileRenamed(this.profileId, this.newName);
+  final String profileId;
+  final String newName;
+}

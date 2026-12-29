@@ -65,6 +65,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<ProfileDeleted>(_onProfileDeleted);
     on<ProfileImported>(_onProfileImported);
     on<ProfilesBundleExported>(_onProfilesBundleExported);
+    on<ProfileRenamed>(_onProfileRenamed);
 
     on<QuickSwitchToggled>(_onQuickSwitchToggled);
     on<QuickSwitchModifierChanged>(_onQuickSwitchModifierChanged);
@@ -697,6 +698,43 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
         clearPressedButton: true,
       ),
     );
+  }
+
+  void _onProfileRenamed(
+    ProfileRenamed event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    final trimmed = event.newName.trim();
+    if (trimmed.isEmpty) return;
+
+    final idx = _profiles.indexWhere((p) => p.id == event.profileId);
+    if (idx == -1) return;
+
+    final current = _profiles[idx];
+    final renamed = ControllerProfileModel(
+      id: current.id,
+      name: trimmed,
+      schemaVersion: current.schemaVersion,
+      rightStickMode: current.rightStickMode,
+      mouseSensitivity: current.mouseSensitivity,
+      isHidHideEnabled: current.isHidHideEnabled,
+      quickSwitchKey: current.quickSwitchKey,
+      bindings: current.bindings,
+    );
+
+    _profiles[idx] = renamed;
+
+    // Si es el perfil activo, actualizamos el nombre en pantalla al instante
+    if (renamed.id == _activeProfileId) {
+      emit(
+        state.copyWith(
+          activeProfileName: trimmed,
+          hasUnsavedChanges: true,
+        ),
+      );
+    } else {
+      emit(state.copyWith(hasUnsavedChanges: true));
+    }
   }
 
   @override

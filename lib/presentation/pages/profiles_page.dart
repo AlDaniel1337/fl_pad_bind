@@ -6,7 +6,8 @@ import '../../data/models/controller_profile_model.dart';
 
 typedef CustomCallback = void Function(
   ControllerProfileModel 
-  profile, String value
+  profile, 
+  String value
 );
 
 typedef ExportBundleCallback = void Function(
@@ -26,6 +27,7 @@ class ProfilesPage extends StatelessWidget {
     required this.onExportBundle,
     required this.onDuplicateProfile,
     required this.onChangeProfileQuickKey,
+    required this.onRenameProfile,
   });
 
   final List<ControllerProfileModel> profiles;
@@ -37,6 +39,7 @@ class ProfilesPage extends StatelessWidget {
   final ExportBundleCallback onExportBundle;
   final CustomCallback onDuplicateProfile;
   final CustomCallback onChangeProfileQuickKey;
+  final CustomCallback onRenameProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -120,6 +123,11 @@ class ProfilesPage extends StatelessWidget {
                               onSubmitted: (val) => onChangeProfileQuickKey(profile, val),
                             ),
                           ),
+                        ),
+                        IconButton(
+                          tooltip: 'Renombrar perfil',
+                          icon: const Icon(Icons.edit_outlined, size: 20),
+                          onPressed: () => _showRenameDialog(context, profile),
                         ),
                         IconButton(
                           tooltip: 'Duplicar perfil',
@@ -249,6 +257,41 @@ class ProfilesPage extends StatelessWidget {
 
     if (name != null && name.isNotEmpty) {
       onDuplicateProfile(source, name);
+    }
+  }
+
+  Future<void> _showRenameDialog(
+    BuildContext context,
+    ControllerProfileModel profile,
+  ) async {
+    final controller = TextEditingController(text: profile.name);
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Renombrar perfil'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Nuevo nombre'),
+          onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+            child: const Text('Renombrar'),
+          ),
+        ],
+      ),
+    );
+
+    if (newName != null &&
+        newName.isNotEmpty &&
+        newName != profile.name) {
+      onRenameProfile(profile, newName);
     }
   }
 }
