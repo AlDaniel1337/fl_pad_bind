@@ -88,10 +88,15 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   };
   
   final _uuid = const Uuid();
-  String _activeProfileId = 'default';
+
   List<ControllerProfileModel> _profiles = [];
   List<ControllerProfileModel> get profiles => List.unmodifiable(_profiles);
+  
+  String _activeProfileId = 'default';
   String get activeProfileId => _activeProfileId;
+  
+  String? _loadedBundlePath;
+  String? get loadedBundlePath => _loadedBundlePath;
 
   Timer? _pollTimer;
 
@@ -439,24 +444,34 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     ProfileSaved event,
     Emitter<MapperBlocState> emit,
   ) async {
-    final model = ControllerProfileModel(
+
+    final updatedModel = ControllerProfileModel(
       id: _activeProfileId,
       name: state.viewState.activeProfileName,
       rightStickMode: state.viewState.rightStickMode,
-      isHidHideEnabled: state.viewState.isHidHideEnabled,
-      bindings: state.viewState.bindings,
       mouseSensitivity: state.viewState.mouseSensitivity,
-      activeProfileQuickKey: state.viewState.activeProfileQuickKey,
+      isHidHideEnabled: state.viewState.isHidHideEnabled,
       quickSwitchKey: state.viewState.activeProfileQuickKey,
+      bindings: state.viewState.bindings,
     );
-    await _profileStorage.save(model);
-    _profiles = await _profileStorage.loadAll();
 
-    emit(state.copyWith(
-      hasUnsavedChanges: false,
-      activeProfileQuickKey: state.viewState.activeProfileQuickKey,
-      quickSwitchModifierKey: state.viewState.quickSwitchModifierKey,
-    ));
+    // Actualizar en memoria
+    final idx = _profiles.indexWhere((p) => p.id == _activeProfileId);
+    if (idx >= 0) {
+      _profiles[idx] = updatedModel;
+    } else {
+      _profiles.add(updatedModel);
+    }
+
+    // Si hay un archivo JSON cargado, actualizar/agregar SOLO este perfil ahí
+    if (_loadedBundlePath != null) {
+      await _profileStorage.upsertProfileInBundle(
+        _loadedBundlePath!,
+        updatedModel,
+      );
+    }
+
+    emit(state.copyWith(hasUnsavedChanges: false));
   }
 
   void _onProfileSelected(
@@ -478,39 +493,52 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     );
   }
 
-  Future<void> _onProfileCreated(
+  void _onProfileCreated(
     ProfileCreated event,
     Emitter<MapperBlocState> emit,
-  ) async {
+  ) {
     final created = ControllerProfileModel(
       id: _uuid.v4(),
       name: event.name,
       bindings: const [],
     );
-    await _profileStorage.save(created);
-    _profiles = await _profileStorage.loadAll();
+
+    // Solo se agrega en memoria; se guardará en el JSON cuando el usuario presione Guardar o Exportar.
+    _profiles = [..._profiles, created];
     _activeProfileId = created.id;
+
     emit(
       state.copyWith(
         activeProfileName: created.name,
+        activeProfileQuickKey: '',
         bindings: const [],
-        hasUnsavedChanges: false,
+        hasUnsavedChanges: true,
       ),
     );
   }
 
-  Future<void> _onProfileDeleted(
+  void _onProfileDeleted(
     ProfileDeleted event,
     Emitter<MapperBlocState> emit,
-  ) async {
-    await _profileStorage.deleteByProfile(event.profile);
-    _profiles = await _profileStorage.loadAll();
+  ) {
+    _profiles = _profiles.where((p) => p.id != event.profile.id).toList();
+
     if (_profiles.isEmpty) {
-      add(const ProfilesLoadRequested());
+      // Crear un perfil vacío temporal en memoria si se borró el último
+      final fallback = ControllerProfileModel(
+        id: _uuid.v4(),
+        name: 'Perfil Nuevo',
+        bindings: const [],
+      );
+      _profiles = [fallback];
+      add(ProfileSelected(fallback));
       return;
     }
+
     if (event.profile.id == _activeProfileId) {
       add(ProfileSelected(_profiles.first));
+    } else {
+      emit(state.copyWith(hasUnsavedChanges: true));
     }
   }
 
@@ -542,20 +570,21 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     );
   }
 
-  Future<void> _onProfileDuplicated(
+  void _onProfileDuplicated(
     ProfileDuplicated event,
     Emitter<MapperBlocState> emit,
-  ) async {
+  ) {
     final copy = ControllerProfileModel(
       id: _uuid.v4(),
       name: event.newName,
       rightStickMode: event.sourceProfile.rightStickMode,
       mouseSensitivity: event.sourceProfile.mouseSensitivity,
       isHidHideEnabled: event.sourceProfile.isHidHideEnabled,
+      quickSwitchKey: '', // Evita duplicar la tecla de cambio rápido
       bindings: List<BindingRowItem>.from(event.sourceProfile.bindings),
     );
-    await _profileStorage.save(copy);
-    _profiles = await _profileStorage.loadAll();
+
+    _profiles = [..._profiles, copy];
     add(ProfileSelected(copy));
   }
 
@@ -577,10 +606,10 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     );
   }
 
-  Future<void> _onProfileQuickKeyChanged(
+  void _onProfileQuickKeyChanged(
     ProfileQuickKeyChanged event,
     Emitter<MapperBlocState> emit,
-  ) async {
+  ) {
     final normalized = event.quickKey.trim().toLowerCase();
     final idx = _profiles.indexWhere((p) => p.id == event.profileId);
     if (idx == -1) return;
@@ -596,11 +625,17 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       bindings: current.bindings,
     );
 
-    await _profileStorage.save(updated);
-    _profiles = await _profileStorage.loadAll();
+    _profiles[idx] = updated;
 
     if (updated.id == _activeProfileId) {
-      emit(state.copyWith(activeProfileQuickKey: normalized));
+      emit(
+        state.copyWith(
+          activeProfileQuickKey: normalized,
+          hasUnsavedChanges: true,
+        ),
+      );
+    } else {
+      emit(state.copyWith(hasUnsavedChanges: true));
     }
   }
 

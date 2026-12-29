@@ -6,6 +6,7 @@ import '../models/controller_profile_model.dart';
 
 /// Fuente de datos local para persistir perfiles de PadBind como archivos .json.
 class LocalJsonProfileDataSource {
+
   LocalJsonProfileDataSource({this._customDirectoryPath});
 
   final String? _customDirectoryPath;
@@ -55,14 +56,6 @@ class LocalJsonProfileDataSource {
     return file.writeAsString(content);
   }
 
-  /// Elimina el archivo .json correspondiente al perfil.
-  Future<void> deleteByProfile(ControllerProfileModel profile) async {
-    final dir = await getProfilesDirectory();
-    final file = File(p.join(dir.path, '${_sanitizeFileName(profile.name)}.json'));
-    if (await file.exists()) {
-      await file.delete();
-    }
-  }
 
   /// Importa un archivo .json externo copiándolo dentro de la carpeta de perfiles.
   Future<ControllerProfileModel> importFromFile(String sourcePath) async {
@@ -89,5 +82,57 @@ class LocalJsonProfileDataSource {
     final cleaned = lower.replaceAll(RegExp(r'[^a-z0-9_\-]+'), '_');
     final trimmed = cleaned.replaceAll(RegExp(r'^_+|_+$'), '');
     return trimmed.isEmpty ? 'perfil' : trimmed;
+  }
+
+  /// Carga todos los perfiles contenidos en un archivo JSON de paquete (sin copiar nada).
+  /// Soporta tanto una lista `{"profiles": [...]}` como un perfil individual `{...}`.
+  Future<List<ControllerProfileModel>> loadBundleFromFile(String filePath) async {
+    final file = File(filePath);
+    if (!await file.exists()) return const [];
+
+    final raw = await file.readAsString();
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+
+    if (decoded.containsKey('profiles') && decoded['profiles'] is List) {
+      final list = decoded['profiles'] as List<dynamic>;
+      return list
+          .map((e) => ControllerProfileModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+
+    return [ControllerProfileModel.fromJson(decoded)];
+  }
+
+  /// Actualiza únicamente [profile] dentro de [filePath] sin borrar otros perfiles.
+  /// Si el perfil no existe en el archivo, lo agrega.
+  Future<void> upsertProfileInBundle(
+    String filePath,
+    ControllerProfileModel profile,
+  ) async {
+    final currentList = await loadBundleFromFile(filePath);
+    final updatedList = List<ControllerProfileModel>.from(currentList);
+
+    final idx = updatedList.indexWhere((p) => p.id == profile.id);
+    if (idx >= 0) {
+      updatedList[idx] = profile;
+    } else {
+      updatedList.add(profile);
+    }
+
+    await saveBundleToFile(filePath, updatedList);
+  }
+
+  /// Escribe una lista seleccionada de perfiles en un archivo JSON.
+  Future<File> saveBundleToFile(
+    String filePath,
+    List<ControllerProfileModel> profiles,
+  ) async {
+    final file = File(filePath);
+    final payload = {
+      'schemaVersion': 2,
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      'profiles': profiles.map((p) => p.toJson()).toList(),
+    };
+    return file.writeAsString(_encoder.convert(payload));
   }
 }
