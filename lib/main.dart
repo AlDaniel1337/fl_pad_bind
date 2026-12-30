@@ -16,7 +16,6 @@ Future<void> main() async {
 
   windowManager.waitUntilReadyToShow(windowOptions, () async {
     await windowManager.show();
-    await windowManager.maximize(); // Inicia maximizada en la vista completa
     await windowManager.focus();
   });
 
