@@ -140,3 +140,8 @@ final class PrecisionSensitivityChanged extends MapperEvent {
   const PrecisionSensitivityChanged(this.sensitivity);
   final double sensitivity;
 }
+
+final class ButtonBindStarted extends MapperEvent {
+  const ButtonBindStarted(this.buttonCode);
+  final String buttonCode;
+}

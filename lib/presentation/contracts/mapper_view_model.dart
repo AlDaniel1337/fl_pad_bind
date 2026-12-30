@@ -14,6 +14,7 @@ enum CaptureStatus {
   idle,
   listeningKey,
   listeningButton,
+  listeningKeyForButton
 }
 
 
@@ -66,6 +67,7 @@ class MapperViewState {
   final String quickSwitchModifierKey;
   final List<({int index, String name})> availableControllers;
   final int? selectedControllerIndex;
+  final String? pendingButtonCode;
 
   const MapperViewState({
     this.viewMode = AppViewMode.compact,
@@ -88,6 +90,7 @@ class MapperViewState {
     this.quickSwitchModifierKey = '0',
     this.availableControllers = const [],
     this.selectedControllerIndex,
+    this.pendingButtonCode,
   });
 
 
@@ -117,6 +120,7 @@ class MapperViewCallbacks {
   final ValueChanged<String> onChangeProfileQuickKey;
   final VoidCallback onRefreshControllers;
   final ValueChanged<int> onSelectController;
+  final ValueChanged<String> onStartButtonBind;
 
   const MapperViewCallbacks({
     required this.onChangeViewMode,
@@ -139,6 +143,7 @@ class MapperViewCallbacks {
     required this.onTogglePrecisionMode,
     required this.onChangePrecisionTriggerKey,
     required this.onChangePrecisionSensitivity,
+    required this.onStartButtonBind,
   });
 
 }

@@ -32,6 +32,8 @@ class MapperBlocState extends Equatable {
     bool? isPrecisionModeEnabled,
     String? precisionTriggerKey,
     double? precisionSensitivity,
+    String? pendingButtonCode,
+    bool clearPendingButton = false
   }) {
     return MapperBlocState(
       viewState: MapperViewState(
@@ -55,6 +57,7 @@ class MapperBlocState extends Equatable {
         isPrecisionModeEnabled: isPrecisionModeEnabled ?? viewState.isPrecisionModeEnabled,
         precisionTriggerKey: precisionTriggerKey ?? viewState.precisionTriggerKey,
         precisionSensitivity: precisionSensitivity ?? viewState.precisionSensitivity,
+        pendingButtonCode: pendingButtonCode ?? viewState.pendingButtonCode
       ),
     );
   }
@@ -81,5 +84,6 @@ class MapperBlocState extends Equatable {
         viewState.isPrecisionModeEnabled,
         viewState.precisionTriggerKey,
         viewState.precisionSensitivity,
+        viewState.pendingButtonCode,
       ];
 }

@@ -35,9 +35,13 @@ class _HomePageState extends State<HomePage> {
       autofocus: true,
       onKeyEvent: (event) {
         if (event is! KeyDownEvent) return;
-        if (widget.state.captureStatus != CaptureStatus.listeningKey) return;
 
-        // Permitir cancelar con ESC
+        final isListeningForKey =
+            state.captureStatus == CaptureStatus.listeningKey ||
+            state.captureStatus == CaptureStatus.listeningKeyForButton;
+        if (!isListeningForKey) return;
+
+        // Permitir cancelar con ESC en ambos modos
         if (event.logicalKey == LogicalKeyboardKey.escape) {
           widget.callbacks.onCancelBind();
           return;
@@ -206,9 +210,15 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildCaptureBanner(BuildContext context) {
-    final text = widget.state.captureStatus == CaptureStatus.listeningKey
-      ? 'Paso 1/2: Presiona una tecla en el teclado (ESC para cancelar)...'
-      : 'Paso 2/2: Tecla [${widget.state.pendingKeyLabel}] lista — presiona un botón en el mando...';
+    final text = switch (widget.state.captureStatus) {
+      CaptureStatus.listeningKey =>
+        'Paso 1/2: Presiona una tecla en el teclado (ESC para cancelar)...',
+      CaptureStatus.listeningButton =>
+        'Paso 2/2: Tecla [${widget.state.pendingKeyLabel}] lista — presiona un botón en el mando...',
+      CaptureStatus.listeningKeyForButton =>
+        'Presiona una tecla física para [${widget.state.pendingButtonCode}] (ESC para cancelar)...',
+      CaptureStatus.idle => '',
+    };
 
     return CaptureBanner(
       text: text,
@@ -235,13 +245,33 @@ class _HomePageState extends State<HomePage> {
         );
 
       case AppViewMode.visualController:
-        return ControllerVisualMap(
-          bindings: widget.state.bindings,
-          activePressedButton: widget.state.activePressedButton,
-          quickSwitchModifierKey: widget.state.quickSwitchModifierKey,
-          onTapButton: (buttonCode) {
-            // Opcional: puedes disparar el flujo de captura o mostrar info
-          },
+        return Column(
+          children: [
+            if (widget.state.captureStatus ==
+                CaptureStatus.listeningKeyForButton)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Presiona una tecla física para "${widget.state.pendingButtonCode}" (Esc para cancelar)...',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            Expanded(
+              child: ControllerVisualMap(
+                bindings: widget.state.bindings,
+                activePressedButton: widget.state.captureStatus ==
+                        CaptureStatus.listeningKeyForButton
+                    ? widget.state.pendingButtonCode
+                    : widget.state.activePressedButton,
+                quickSwitchModifierKey: widget.state.quickSwitchModifierKey,
+                onTapButton: (buttonCode) =>
+                    widget.callbacks.onStartButtonBind(buttonCode),
+              ),
+            ),
+          ],
         );
     }
   }

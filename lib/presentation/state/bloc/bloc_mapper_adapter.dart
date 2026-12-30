@@ -26,6 +26,7 @@ class BlocMapperAdapter extends StatelessWidget {
       onTogglePrecisionMode: (v) => bloc.add(PrecisionModeToggled(v)),
       onChangePrecisionTriggerKey: (k) => bloc.add(PrecisionTriggerKeyChanged(k)),
       onChangePrecisionSensitivity: (v) => bloc.add(PrecisionSensitivityChanged(v)),
+      onStartButtonBind: (buttonCode) => bloc.add(ButtonBindStarted(buttonCode)),
       onOpenProfiles: () {
         Navigator.of(context).push(
           MaterialPageRoute(

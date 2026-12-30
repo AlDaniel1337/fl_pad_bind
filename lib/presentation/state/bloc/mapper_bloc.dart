@@ -41,7 +41,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<HidHideToggled>(_onHidHideToggled);
     on<QuickBindStarted>(_onQuickBindStarted);
     on<KeyCaptured>(_onKeyCaptured);
-    on<BindCancelled>((e, emit) => emit(state.copyWith(captureStatus: CaptureStatus.idle, clearPendingKey: true)));
+    on<BindCancelled>((e, emit) => emit(state.copyWith(captureStatus: CaptureStatus.idle, clearPendingKey: true, clearPendingButton: true)));
     on<BindingDeleted>(_onBindingDeleted);
     on<GamepadPolled>(_onGamepadPolled);
     on<RightStickModeChanged>(_onRightStickModeChanged);
@@ -63,6 +63,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<ProfileQuickKeyChanged>(_onProfileQuickKeyChanged);
     on<ControllersRefreshRequested>(_onControllersRefreshRequested);
     on<ControllerSelected>(_onControllerSelected);
+    on<ButtonBindStarted>(_onButtonBindStarted);
 
     _startPolling();
   }
@@ -113,8 +114,52 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     emit(state.copyWith(captureStatus: CaptureStatus.listeningKey, clearPendingKey: true));
   }
 
-  void _onKeyCaptured(KeyCaptured event, Emitter<MapperBlocState> emit) {
-    emit(state.copyWith(captureStatus: CaptureStatus.listeningButton, pendingKeyLabel: event.keyLabel.toUpperCase()));
+  void _onKeyCaptured(
+    KeyCaptured event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    final keyLabel = event.keyLabel.toUpperCase();
+
+    if (state.viewState.captureStatus == CaptureStatus.listeningKeyForButton &&
+        state.viewState.pendingButtonCode != null) {
+      final chosenButton = state.viewState.pendingButtonCode!;
+      _injector.releaseKeysForButton(chosenButton);
+
+      final updated = List<BindingRowItem>.from(state.viewState.bindings)
+        ..removeWhere(
+          (b) =>
+              !b.isGamepadRemap &&
+              (b.sourceLabel.toLowerCase() == chosenButton.toLowerCase() ||
+                  b.targetLabel.toLowerCase() == keyLabel.toLowerCase()),
+        )
+        ..add(
+          BindingRowItem(
+            id: 'b_${chosenButton}_${DateTime.now().millisecondsSinceEpoch}',
+            sourceLabel: chosenButton,
+            targetLabel: keyLabel,
+            isGamepadRemap: false,
+          ),
+        );
+
+      emit(
+        state.copyWith(
+          bindings: updated,
+          captureStatus: CaptureStatus.idle,
+          clearPendingKey: true,
+          clearPendingButton: true,
+          hasUnsavedChanges: true,
+        ),
+      );
+      return;
+    }
+
+    // Flujo anterior (modo Compacto / Teclado virtual)
+    emit(
+      state.copyWith(
+        captureStatus: CaptureStatus.listeningButton,
+        pendingKeyLabel: keyLabel,
+      ),
+    );
   }
 
   void _onBindingDeleted(BindingDeleted event, Emitter<MapperBlocState> emit) {
@@ -246,6 +291,20 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     if (!_sdlInput.selectController(event.index)) return;
     final selected = state.viewState.availableControllers.where((c) => c.index == event.index).firstOrNull;
     emit(state.copyWith(selectedControllerIndex: event.index, connectedControllerName: selected?.name ?? 'Mando ${event.index}', clearPressedButton: true));
+  }
+
+  void _onButtonBindStarted(
+    ButtonBindStarted event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    _releaseAll();
+    emit(
+      state.copyWith(
+        captureStatus: CaptureStatus.listeningKeyForButton,
+        pendingButtonCode: event.buttonCode.toLowerCase(),
+        clearPendingKey: true,
+      ),
+    );
   }
 
   void _emitProfile(Emitter<MapperBlocState> emit, ControllerProfileModel p, {required bool hasUnsavedChanges}) {
