@@ -4,6 +4,7 @@ import 'package:pad_bind/presentation/pages/home_page/view/compact_view.dart';
 import 'package:pad_bind/presentation/pages/home_page/widgets/widgets.index.dart';
 import 'package:pad_bind/presentation/widgets/controller_visual_map.dart';
 import 'package:pad_bind/presentation/pages/home_page/view/virtual_keyboard_view.dart';
+import 'package:window_manager/window_manager.dart';
 import '../../contracts/mapper_view_model.dart';
 import '../../widgets/mode_switcher.dart';
 
@@ -24,6 +25,32 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   
   bool _isVisualOnly = false;
+  
+  static const Size _visualOnlySize = Size(560, 360);
+
+  Future<void> _setVisualOnlyMode(bool enabled) async {
+    setState(() => _isVisualOnly = enabled);
+
+    if (enabled) {
+      if (await windowManager.isMaximized()) {
+        await windowManager.unmaximize();
+      }
+      // Oculta la barra de título nativa de Windows para que se vea como overlay
+      await windowManager.setTitleBarStyle(
+        TitleBarStyle.hidden,
+        windowButtonVisibility: false,
+      );
+      await windowManager.setSize(_visualOnlySize);
+      await windowManager.setAlwaysOnTop(true);
+    } else {
+      await windowManager.setAlwaysOnTop(false);
+      await windowManager.setTitleBarStyle(
+        TitleBarStyle.normal,
+        windowButtonVisibility: true,
+      );
+      await windowManager.maximize();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,64 +97,68 @@ class _HomePageState extends State<HomePage> {
   Widget _buildVisualOnlyView(MapperViewState state) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Stack(
-      children: [
-        
-        Center(
-          child: ControllerVisualMap(
-            bindings: state.bindings,
-            activePressedButton: state.activePressedButton,
-            quickSwitchModifierKey: state.quickSwitchModifierKey,
-          ),
-        ),
-
-        // Badge del perfil activo (esquina superior izquierda)
-        Positioned(
-          top: 0,
-          left: 0,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: scheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: scheme.outlineVariant),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onPanStart: (_) => windowManager.startDragging(),
+      child: Stack(
+        children: [
+          
+          Center(
+            child: ControllerVisualMap(
+              bindings: state.bindings,
+              activePressedButton: state.activePressedButton,
+              quickSwitchModifierKey: state.quickSwitchModifierKey,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.sports_esports_outlined,
-                  size: 14,
-                  color: scheme.onSecondaryContainer,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  state.activeProfileName,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+          ),
+      
+          // Badge del perfil activo (esquina superior izquierda)
+          Positioned(
+            bottom: 0,
+            left: 0,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: scheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.sports_esports_outlined,
+                    size: 14,
                     color: scheme.onSecondaryContainer,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Text(
+                    state.activeProfileName,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-
-        //: Botón para volver a mostrar todos los controles
-        Positioned(
-          top: 0,
-          right: 0,
-          child: ActionChip(
-            avatar: const Icon(Icons.visibility, size: 16),
-            label: const Text(
-              'Mostrar controles',
-              style: TextStyle(fontSize: 12),
+      
+          //: Botón para volver a mostrar todos los controles
+          Positioned(
+            bottom: 0,
+            right: 0,
+            child: ActionChip(
+              avatar: const Icon(Icons.visibility, size: 16),
+              label: const Text(
+                'Mostrar controles',
+                style: TextStyle(fontSize: 12),
+              ),
+              onPressed: () => _setVisualOnlyMode(false),
             ),
-            onPressed: () => setState(() => _isVisualOnly = false),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -158,7 +189,7 @@ class _HomePageState extends State<HomePage> {
               'Solo vista del mando',
               style: TextStyle(fontSize: 12),
             ),
-            onPressed: () => setState(() => _isVisualOnly = true),
+            onPressed: () => _setVisualOnlyMode(true),
           ),
         ),
         const SizedBox(height: 8),
