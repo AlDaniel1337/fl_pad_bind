@@ -58,6 +58,7 @@ class ProfileMemoryStore {
       isPrecisionModeEnabled: viewState.isPrecisionModeEnabled,
       precisionTriggerKey: viewState.precisionTriggerKey,
       precisionSensitivity: viewState.precisionSensitivity,
+      sequences: viewState.sequences,
     );
 
     final idx = _profiles.indexWhere((p) => p.id == _activeProfileId);
@@ -104,6 +105,7 @@ class ProfileMemoryStore {
       isPrecisionModeEnabled: source.isPrecisionModeEnabled,
       precisionTriggerKey: source.precisionTriggerKey,
       precisionSensitivity: source.precisionSensitivity,
+      sequences: source.sequences,
     );
     _profiles = [..._profiles, copy];
     return copy;
@@ -131,6 +133,7 @@ class ProfileMemoryStore {
       isPrecisionModeEnabled: c.isPrecisionModeEnabled,
       precisionTriggerKey: c.precisionTriggerKey,
       precisionSensitivity: c.precisionSensitivity,
+      sequences: c.sequences,
     );
     _profiles[idx] = renamed;
     return renamed;
@@ -158,6 +161,7 @@ class ProfileMemoryStore {
       isPrecisionModeEnabled: c.isPrecisionModeEnabled,
       precisionTriggerKey: c.precisionTriggerKey,
       precisionSensitivity: c.precisionSensitivity,
+      sequences: c.sequences,
     );
     _profiles[idx] = updated;
     return updated;

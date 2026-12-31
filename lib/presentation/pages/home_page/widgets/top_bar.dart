@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_bind/presentation/contracts/mapper_view_model.dart';
+import 'package:pad_bind/data/models/button_sequence_model.dart';
 import 'package:pad_bind/presentation/widgets/confirm_action_dialog.dart';
 import 'package:pad_bind/presentation/widgets/custom_outline_button.dart';
 import 'package:pad_bind/presentation/widgets/mouse_action_picker_dialog.dart';
+import 'package:pad_bind/presentation/widgets/sequences_dialog/sequences_dialog.dart';
 
 class TopBar extends StatelessWidget {
 
@@ -38,6 +40,9 @@ class TopBar extends StatelessWidget {
   final String precisionTriggerKey;
   final bool isPrecisionModeEnabled;
   final ValueChanged<String> onChangePrecisionTriggerKey;
+
+  final ValueChanged<List<ButtonSequenceModel>> onSequencesChanged;
+  final List<ButtonSequenceModel> sequences;
    
   const TopBar({
     super.key,
@@ -73,6 +78,8 @@ class TopBar extends StatelessWidget {
     required this.precisionTriggerKey,
     required this.onChangePrecisionTriggerKey,
     required this.isPrecisionModeEnabled,
+    required this.sequences,
+    required this.onSequencesChanged,
   });
   
   @override
@@ -171,6 +178,15 @@ class TopBar extends StatelessWidget {
             onPressed: onRefreshControllers,
           ),
           const Spacer(),
+
+          IconButton(
+            tooltip: 'Secuencias cíclicas',
+            icon: const Icon(Icons.repeat, size: 18),
+            onPressed: () async {
+              final updated = await SequencesDialog.show(context, sequences);
+              if (updated != null) onSequencesChanged(updated);
+            },
+          ),
 
           //: Botón de modo preciso
           CustomOutlineButton(

@@ -1,3 +1,4 @@
+import 'package:pad_bind/data/models/button_sequence_model.dart';
 import 'package:pad_bind/data/models/controller_profile_model.dart';
 
 import '../../contracts/mapper_view_model.dart';
@@ -144,4 +145,9 @@ final class PrecisionSensitivityChanged extends MapperEvent {
 final class ButtonBindStarted extends MapperEvent {
   const ButtonBindStarted(this.buttonCode);
   final String buttonCode;
+}
+
+final class SequencesUpdated extends MapperEvent {
+  const SequencesUpdated(this.sequences);
+  final List<ButtonSequenceModel> sequences;
 }

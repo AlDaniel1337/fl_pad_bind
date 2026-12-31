@@ -237,6 +237,9 @@ class _HomePageState extends State<HomePage> {
       precisionTriggerKey: widget.state.precisionTriggerKey,
       onChangePrecisionTriggerKey: widget.callbacks.onChangePrecisionTriggerKey,
       isPrecisionModeEnabled: widget.state.isPrecisionModeEnabled,
+
+      sequences: widget.state.sequences,
+      onSequencesChanged: widget.callbacks.onSequencesChanged,
     );
   }
 

@@ -1,4 +1,5 @@
 import '../../presentation/contracts/mapper_view_model.dart';
+import 'button_sequence_model.dart';
 
 /// Modelo serializable para guardar/cargar un perfil completo en JSON.
 class ControllerProfileModel {
@@ -16,6 +17,7 @@ class ControllerProfileModel {
     this.bindings = const [],
     this.updatedAt,
     this.activeProfileQuickKey = '',
+    this.sequences = const [],
   });
 
   final String id;
@@ -31,6 +33,7 @@ class ControllerProfileModel {
   final List<BindingRowItem> bindings;
   final String? updatedAt;
   final String activeProfileQuickKey;
+  final List<ButtonSequenceModel> sequences;
 
   factory ControllerProfileModel.fromJson(Map<String, dynamic> json) {
     final rawBindings = json['bindings'] as List<dynamic>? ?? const [];
@@ -60,6 +63,10 @@ class ControllerProfileModel {
           isGamepadRemap: map['isGamepadRemap'] as bool? ?? false,
         );
       }).toList(),
+      sequences: (json['sequences'] as List<dynamic>?)
+          ?.map((e) => ButtonSequenceModel.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
     );
   }
 
@@ -89,6 +96,7 @@ class ControllerProfileModel {
             },
           )
           .toList(),
+      'sequences': sequences.map((s) => s.toJson()).toList(),
     };
   }
 }

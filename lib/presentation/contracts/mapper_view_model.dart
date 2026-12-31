@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:pad_bind/data/models/button_sequence_model.dart';
 
 ///: Modos visuales principales de PadBind.
 enum AppViewMode {
@@ -68,6 +69,7 @@ class MapperViewState {
   final List<({int index, String name})> availableControllers;
   final int? selectedControllerIndex;
   final String? pendingButtonCode;
+  final List<ButtonSequenceModel> sequences;
 
   const MapperViewState({
     this.viewMode = AppViewMode.compact,
@@ -91,6 +93,7 @@ class MapperViewState {
     this.availableControllers = const [],
     this.selectedControllerIndex,
     this.pendingButtonCode,
+    this.sequences = const [],
   });
 
 
@@ -121,6 +124,7 @@ class MapperViewCallbacks {
   final VoidCallback onRefreshControllers;
   final ValueChanged<int> onSelectController;
   final ValueChanged<String> onStartButtonBind;
+  final ValueChanged<List<ButtonSequenceModel>> onSequencesChanged;
 
   const MapperViewCallbacks({
     required this.onChangeViewMode,
@@ -144,6 +148,7 @@ class MapperViewCallbacks {
     required this.onChangePrecisionTriggerKey,
     required this.onChangePrecisionSensitivity,
     required this.onStartButtonBind,
+    required this.onSequencesChanged,
   });
 
 }

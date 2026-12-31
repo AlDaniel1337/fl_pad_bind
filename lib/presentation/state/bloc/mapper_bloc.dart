@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pad_bind/presentation/state/bloc/helpers/sequence_runner.dart';
 
 import '../../../data/datasources/hid_hide_cli_ds.dart';
 import '../../../data/datasources/local_json_profile_ds.dart';
@@ -64,6 +65,10 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
     on<ControllersRefreshRequested>(_onControllersRefreshRequested);
     on<ControllerSelected>(_onControllerSelected);
     on<ButtonBindStarted>(_onButtonBindStarted);
+    on<SequencesUpdated>((e, emit) {
+      _sequenceRunner.resetAll();
+      emit(state.copyWith(sequences: e.sequences, hasUnsavedChanges: true));
+    });
 
     _startPolling();
   }
@@ -77,6 +82,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   List<ControllerProfileModel> get profiles => _profileStore.profiles;
   String get activeProfileId => _profileStore.activeProfileId;
   String? get loadedBundlePath => _profileStore.loadedBundlePath;
+  final _sequenceRunner = SequenceRunner();
 
   Timer? _pollTimer;
   Set<String> _previousPressedButtons = {};
@@ -169,6 +175,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   }
 
   void _onGamepadPolled(GamepadPolled event, Emitter<MapperBlocState> emit) {
+
     final pad = event.gamepad;
     final isRightStickMouse = state.viewState.rightStickMode == RightStickMode.mouse;
     final currentButtons = isRightStickMouse
@@ -203,8 +210,36 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
         add(ProfileSelected(switchTarget));
         return;
       }
+      
+      final seqResult = _sequenceRunner.process(
+        sequences: state.viewState.sequences,
+        newlyPressedButtons: newlyPressed,
+      );
 
-      _injector.processButtonTransitions(newlyPressed: newlyPressed, newlyReleased: newlyReleased, bindings: state.viewState.bindings);
+      for (final k in seqResult.keysToTap) {
+        _injector.tapKey(k);
+      }
+
+      final filteredPressed = seqResult.consumedButtons.isEmpty
+          ? newlyPressed
+          : newlyPressed.difference(seqResult.consumedButtons);
+
+      // Sincronizar índice si alguna tecla presionada (ej. cruceta -> '3') está en la secuencia
+      final pressedTargets = _injector.resolveTargetSet(
+        filteredPressed,
+        state.viewState.bindings,
+      );
+      _sequenceRunner.syncIndicesFromTargets(
+        sequences: state.viewState.sequences,
+        newlyPressedTargets: pressedTargets,
+      );
+
+      _injector.processButtonTransitions(
+        newlyPressed: filteredPressed,
+        newlyReleased: newlyReleased,
+        bindings: state.viewState.bindings,
+      );
+
       if (isRightStickMouse) {
         _injector.processRightStickMouse(stickX: pad.rightStickX, stickY: pad.rightStickY, currentButtons: currentButtons, viewState: state.viewState);
       }
@@ -236,6 +271,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
   }
 
   void _onProfileSelected(ProfileSelected event, Emitter<MapperBlocState> emit) {
+    _sequenceRunner.resetAll();
     _injector.releaseAllHeldKeys();
     _profileStore.setActiveId(event.profile.id);
     _emitProfile(emit, event.profile, hasUnsavedChanges: false);
@@ -319,6 +355,7 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       isPrecisionModeEnabled: p.isPrecisionModeEnabled,
       precisionTriggerKey: p.precisionTriggerKey,
       precisionSensitivity: p.precisionSensitivity,
+      sequences: p.sequences,
     ));
   }
 

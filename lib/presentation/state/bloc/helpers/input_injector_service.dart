@@ -145,4 +145,20 @@ class InputInjectorService {
       _sendInput.sendKeysUp(targets);
     }
   }
+
+
+
+  /// Realiza un toque rápido (down+up) de la tecla o botón especificado.
+  void tapKey(String target) {
+    final key = target.trim().toLowerCase();
+    if (key.isEmpty) return;
+
+    if (_mouseTargets.containsKey(key)) {
+      _sendInput.sendMouseButton(_mouseTargets[key]!, isDown: true);
+      _sendInput.sendMouseButton(_mouseTargets[key]!, isDown: false);
+    } else {
+      _sendInput.sendKeysDown([key]);
+      _sendInput.sendKeysUp([key]);
+    }
+  }
 }
