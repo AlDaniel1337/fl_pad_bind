@@ -1,5 +1,6 @@
 import 'package:pad_bind/data/models/button_sequence_model.dart';
 import 'package:pad_bind/data/models/controller_profile_model.dart';
+import 'package:pad_bind/data/models/entry_trigger_model.dart';
 
 import '../../contracts/mapper_view_model.dart';
 import '../../../domain/entities/gamepad_state.dart';
@@ -150,4 +151,14 @@ final class ButtonBindStarted extends MapperEvent {
 final class SequencesUpdated extends MapperEvent {
   const SequencesUpdated(this.sequences);
   final List<ButtonSequenceModel> sequences;
+}
+
+final class ProfileEntryTriggerChanged extends MapperEvent {
+  const ProfileEntryTriggerChanged({
+    required this.profileId,
+    this.trigger,
+  });
+
+  final String profileId;
+  final EntryTriggerModel? trigger;
 }

@@ -1,3 +1,4 @@
+import 'package:pad_bind/data/models/entry_trigger_model.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../data/datasources/local_json_profile_ds.dart';
 import '../../../../data/models/controller_profile_model.dart';
@@ -163,6 +164,37 @@ class ProfileMemoryStore {
       precisionSensitivity: c.precisionSensitivity,
       sequences: c.sequences,
     );
+    _profiles[idx] = updated;
+    return updated;
+  }
+
+
+
+  /// Actualiza el entry trigger de un perfil existente.
+  ControllerProfileModel? updateEntryTrigger(
+    String profileId,
+    EntryTriggerModel? trigger,
+  ) {
+    final idx = _profiles.indexWhere((p) => p.id == profileId);
+    if (idx == -1) return null;
+
+    final c = _profiles[idx];
+    final updated = ControllerProfileModel(
+      id: c.id,
+      name: c.name,
+      schemaVersion: c.schemaVersion,
+      rightStickMode: c.rightStickMode,
+      mouseSensitivity: c.mouseSensitivity,
+      isHidHideEnabled: c.isHidHideEnabled,
+      quickSwitchKey: c.quickSwitchKey,
+      bindings: c.bindings,
+      isPrecisionModeEnabled: c.isPrecisionModeEnabled,
+      precisionTriggerKey: c.precisionTriggerKey,
+      precisionSensitivity: c.precisionSensitivity,
+      sequences: c.sequences,
+      entryTrigger: trigger,
+    );
+
     _profiles[idx] = updated;
     return updated;
   }

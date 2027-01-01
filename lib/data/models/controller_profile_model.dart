@@ -1,3 +1,5 @@
+import 'package:pad_bind/data/models/entry_trigger_model.dart';
+
 import '../../presentation/contracts/mapper_view_model.dart';
 import 'button_sequence_model.dart';
 
@@ -18,6 +20,7 @@ class ControllerProfileModel {
     this.updatedAt,
     this.activeProfileQuickKey = '',
     this.sequences = const [],
+    this.entryTrigger,
   });
 
   final String id;
@@ -34,6 +37,7 @@ class ControllerProfileModel {
   final String? updatedAt;
   final String activeProfileQuickKey;
   final List<ButtonSequenceModel> sequences;
+  final EntryTriggerModel? entryTrigger;
 
   factory ControllerProfileModel.fromJson(Map<String, dynamic> json) {
     final rawBindings = json['bindings'] as List<dynamic>? ?? const [];
@@ -67,6 +71,9 @@ class ControllerProfileModel {
           ?.map((e) => ButtonSequenceModel.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
+      entryTrigger: json['entryTrigger'] is Map<String, dynamic>
+        ? EntryTriggerModel.fromJson(json['entryTrigger'] as Map<String, dynamic>)
+        : null,
     );
   }
 
@@ -97,6 +104,7 @@ class ControllerProfileModel {
           )
           .toList(),
       'sequences': sequences.map((s) => s.toJson()).toList(),
+      if (entryTrigger != null) 'entryTrigger': entryTrigger!.toJson(),
     };
   }
 }
