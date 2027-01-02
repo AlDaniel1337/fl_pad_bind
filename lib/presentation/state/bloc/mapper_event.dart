@@ -162,3 +162,13 @@ final class ProfileEntryTriggerChanged extends MapperEvent {
   final String profileId;
   final EntryTriggerModel? trigger;
 }
+
+final class BindingHoldKeyUpdated extends MapperEvent {
+  const BindingHoldKeyUpdated({
+    required this.bindingId,
+    required this.holdTargetLabel,
+  });
+
+  final String bindingId;
+  final String? holdTargetLabel;
+}

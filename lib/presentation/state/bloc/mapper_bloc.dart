@@ -71,6 +71,21 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       emit(state.copyWith(sequences: e.sequences, hasUnsavedChanges: true));
     });
 
+    on<BindingHoldKeyUpdated>((e, emit) {
+      final cleaned = e.holdTargetLabel?.trim().toUpperCase();
+      final updated = state.viewState.bindings.map((b) {
+        if (b.id != e.bindingId) return b;
+        return BindingRowItem(
+          id: b.id,
+          sourceLabel: b.sourceLabel,
+          targetLabel: b.targetLabel,
+          holdTargetLabel: (cleaned == null || cleaned.isEmpty) ? null : cleaned,
+          isGamepadRemap: b.isGamepadRemap,
+        );
+      }).toList();
+      emit(state.copyWith(bindings: updated, hasUnsavedChanges: true));
+    });
+
     _startPolling();
   }
 

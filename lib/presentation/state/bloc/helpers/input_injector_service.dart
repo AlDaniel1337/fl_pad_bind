@@ -1,3 +1,5 @@
+import 'package:pad_bind/presentation/state/bloc/helpers/tap_hold_tracker.dart';
+
 import '../../../../data/datasources/win32_send_input_ds.dart';
 import '../../../contracts/mapper_view_model.dart';
 
@@ -6,6 +8,7 @@ class InputInjectorService {
 
   final Win32SendInputDataSource _sendInput;
   final Map<String, List<String>> _activeHeldKeys = {};
+  final _tapHold = TapHoldTracker(thresholdMs: 250);
 
   static const Map<String, String> _mouseTargets = {
     'mouse_left': 'left',
@@ -55,19 +58,55 @@ class InputInjectorService {
     required Set<String> newlyReleased,
     required List<BindingRowItem> bindings,
   }) {
+
     for (final button in newlyPressed) {
-      final keys = resolveKeysForButton(button, bindings);
-      if (keys.isNotEmpty) {
-        _injectDown(button, keys);
+      final binding = _findBinding(button, bindings);
+      if (binding == null) continue;
+
+      if (binding.hasHoldAction) {
+        // Inicia tracking de 250 ms sin inyectar todavía
+        _tapHold.registerDown(
+          button: button,
+          tapTarget: binding.targetLabel,
+          holdTarget: binding.holdTargetLabel!,
+        );
+      } else {
+        final keys = resolveKeysForButton(button, bindings);
+        if (keys.isNotEmpty) _injectDown(button, keys);
       }
     }
 
+    // Evalúa si algún botón sostenido ya cumplió los 250 ms
+    _tapHold.tick(
+      onHoldStart: (holdTarget) => _injectDown(holdTarget, [holdTarget]),
+    );
+
     for (final button in newlyReleased) {
+      final handledByTapHold = _tapHold.registerUp(
+        button: button,
+        onTap: (tapTarget) => tapKey(tapTarget),
+        onHoldEnd: (holdTarget) => _injectUp([holdTarget]),
+      );
+      if (handledByTapHold) continue;
+
       final heldKeys = _activeHeldKeys.remove(button);
       if (heldKeys != null && heldKeys.isNotEmpty) {
         _injectUp(heldKeys);
       }
     }
+  }
+
+
+
+  /// Busca el binding correspondiente a un botón físico específico.
+  BindingRowItem? _findBinding(String buttonCode, List<BindingRowItem> bindings) {
+    final normalized = buttonCode.toLowerCase();
+    for (final item in bindings) {
+      if (!item.isGamepadRemap && item.sourceLabel.toLowerCase() == normalized) {
+        return item;
+      }
+    }
+    return null;
   }
 
 
@@ -117,6 +156,7 @@ class InputInjectorService {
 
   /// Libera todas las teclas que el servicio mantiene presionadas.
   void releaseAllHeldKeys() {
+    _tapHold.releaseAll(onHoldEnd: (holdTarget) => _injectUp([holdTarget]));
     for (final keys in _activeHeldKeys.values) {
       if (keys.isNotEmpty) _sendInput.sendKeysUp(keys);
     }

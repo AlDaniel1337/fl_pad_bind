@@ -35,12 +35,16 @@ class BindingRowItem {
     required this.sourceLabel,
     required this.targetLabel,
     required this.isGamepadRemap,
+    this.holdTargetLabel,
   });
 
   final String id;
   final String sourceLabel;
   final String targetLabel;
   final bool isGamepadRemap;
+  final String? holdTargetLabel;
+
+  bool get hasHoldAction => holdTargetLabel != null && holdTargetLabel!.trim().isNotEmpty;
 }
 
 
