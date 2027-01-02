@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_bind/data/models/controller_profile_model.dart';
+import 'package:pad_bind/data/models/entry_trigger_model.dart';
 import 'package:pad_bind/presentation/contracts/mapper_view_model.dart';
 import 'package:pad_bind/data/models/button_sequence_model.dart';
+import 'package:pad_bind/presentation/widgets/advanced_settings_dialog/advanced_settings_dialog.dart';
 import 'package:pad_bind/presentation/widgets/confirm_action_dialog.dart';
 import 'package:pad_bind/presentation/widgets/custom_outline_button.dart';
 import 'package:pad_bind/presentation/widgets/mouse_action_picker_dialog.dart';
-import 'package:pad_bind/presentation/widgets/sequences_dialog/sequences_dialog.dart';
+import 'package:pad_bind/presentation/widgets/sequences_dialog/sequences_tab.dart';
 
 class TopBar extends StatelessWidget {
 
@@ -36,13 +39,19 @@ class TopBar extends StatelessWidget {
 
   final double precisionSensitivity;
   final ValueChanged<double> onChangePrecisionSensitivity;
-  final ValueChanged<bool>? onTogglePrecisionMode;
   final String precisionTriggerKey;
   final bool isPrecisionModeEnabled;
   final ValueChanged<String> onChangePrecisionTriggerKey;
 
   final ValueChanged<List<ButtonSequenceModel>> onSequencesChanged;
   final List<ButtonSequenceModel> sequences;
+
+  final List<ControllerProfileModel> profiles;
+  final String activeProfileId;
+  final void Function(String profileId, EntryTriggerModel? trigger)
+      onEntryTriggerChanged;
+
+  final ValueChanged<bool> onTogglePrecisionMode;
    
   const TopBar({
     super.key,
@@ -80,6 +89,9 @@ class TopBar extends StatelessWidget {
     required this.isPrecisionModeEnabled,
     required this.sequences,
     required this.onSequencesChanged,
+    required this.profiles,
+    required this.activeProfileId,
+    required this.onEntryTriggerChanged,
   });
   
   @override
@@ -180,58 +192,31 @@ class TopBar extends StatelessWidget {
           const Spacer(),
 
           IconButton(
-            tooltip: 'Secuencias cíclicas',
-            icon: const Icon(Icons.repeat, size: 18),
+            tooltip: 'Configuraciones avanzadas',
+            icon: const Icon(Icons.tune, size: 18),
             onPressed: () async {
-              final updated = await SequencesDialog.show(context, sequences);
-              if (updated != null) onSequencesChanged(updated);
+              await AdvancedSettingsDialog.show(
+                context,
+                AdvancedSettingsDialog(
+                  profiles: profiles,
+                  activeProfileId: activeProfileId,
+                  initialSequences: sequences,
+                  isPrecisionModeEnabled: isPrecisionModeEnabled,
+                  precisionTriggerKey: precisionTriggerKey,
+                  precisionSensitivity: precisionSensitivity,
+                  isQuickSwitchEnabled: isQuickSwitchEnabled,
+                  quickSwitchModifierKey: quickSwitchModifierKey,
+                  onSequencesChanged: onSequencesChanged,
+                  onEntryTriggerChanged: onEntryTriggerChanged,
+                  onTogglePrecisionMode: onTogglePrecisionMode,
+                  onChangePrecisionTriggerKey: onChangePrecisionTriggerKey,
+                  onChangePrecisionSensitivity: onChangePrecisionSensitivity,
+                  onToggleQuickSwitch: onToggleQuickSwitch,
+                  onChangeQuickSwitchModifier: onChangeQuickSwitchModifier,
+                ),
+              );
             },
           ),
-
-          //: Botón de modo preciso
-          CustomOutlineButton(
-              isValueEnabled: isPrecisionModeEnabled,
-              onPressed: () => onTogglePrecisionMode == null 
-                ? {} 
-                : onTogglePrecisionMode!(!isPrecisionModeEnabled),
-              label: 'Modo preciso',
-              tooltipMessage: 'Activa o desactiva el modo preciso',
-            ),
-          SizedBox(
-            child: Row(
-              children: [
-                if (isPrecisionModeEnabled) ...[
-                  const SizedBox(width: 8),
-                  _keyboardKeyBox(
-                    key: precisionTriggerKey,
-                    onSubmitted: onChangePrecisionTriggerKey,
-                    label: 'Tecla',
-                    hint: 'alt',
-                  ),
-                ],
-                const SizedBox(width: 8),
-              ],
-            ),
-          ),
-
-          //: Botón de cambio rápido de perfiles
-          CustomOutlineButton(
-            isValueEnabled: isQuickSwitchEnabled,
-            onPressed: () => onToggleQuickSwitch(!isQuickSwitchEnabled),
-            label: 'Cambio rápido',
-            tooltipMessage: 'Habilita o deshabilita el cambio rápido de perfiles',
-          ),
-          const SizedBox(width: 8),
-
-          if (isQuickSwitchEnabled) ...[
-            _keyboardKeyBox(
-              key: quickSwitchModifierKey,
-              onSubmitted: onChangeQuickSwitchModifier,
-              label: 'Tecla',
-              hint: '0',
-            ),
-            const SizedBox(width: 8),
-          ],
 
           //: Botón de HidHide
           CustomOutlineButton(
@@ -330,27 +315,7 @@ class TopBar extends StatelessWidget {
       );
   }
 
-  SizedBox _keyboardKeyBox({
-    required String key,
-    required ValueChanged<String> onSubmitted,
-    required String label,
-    required String hint,
-  }) {
-    return SizedBox(
-      width: 72,
-      child: TextField(
-        controller: TextEditingController(text: key),
-        textAlign: TextAlign.center,
-        decoration: InputDecoration(
-          isDense: true,
-          labelText: label,
-          hintText: hint,
-          border: const OutlineInputBorder(),
-        ),
-        onSubmitted: onSubmitted,
-      ),
-    );
-  }
+
 
   SizedBox _precisionModeSlider() {
     return SizedBox(

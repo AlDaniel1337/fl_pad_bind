@@ -1,28 +1,43 @@
-
 import 'package:material_ui/material_ui.dart';
 
-class SequenceKeyInput extends StatelessWidget {
+class SequenceKeyInput extends StatefulWidget {
   const SequenceKeyInput({
     super.key,
-    required this.controller,
     required this.onAdd,
   });
 
-  final TextEditingController controller;
   final ValueChanged<String> onAdd;
+
+  @override
+  State<SequenceKeyInput> createState() => _SequenceKeyInputState();
+}
+
+class _SequenceKeyInputState extends State<SequenceKeyInput> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = _controller.text.trim();
+    if (value.isEmpty) return;
+    widget.onAdd(value);
+    _controller.clear();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
 
-    void submit() => onAdd(controller.text);
-
     return Row(
       children: [
         Expanded(
           child: TextField(
-            controller: controller,
+            controller: _controller,
             style: theme.textTheme.bodyMedium,
             decoration: InputDecoration(
               hintText: 'Nueva tecla (ej. 5, e, q)',
@@ -39,19 +54,17 @@ class SequenceKeyInput extends StatelessWidget {
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(
-                  color: colors.outlineVariant.withValues(
-                    alpha: 0.4,
-                  ),
+                  color: colors.outlineVariant.withValues(alpha: 0.4),
                 ),
               ),
             ),
-            onSubmitted: (_) => submit(),
+            onSubmitted: (_) => _submit(),
           ),
         ),
         const SizedBox(width: 8),
         IconButton.filledTonal(
           tooltip: 'Agregar tecla',
-          onPressed: submit,
+          onPressed: _submit,
           icon: const Icon(Icons.add),
         ),
       ],

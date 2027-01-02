@@ -13,7 +13,6 @@ class SequenceCard extends StatelessWidget {
     required this.index,
     required this.sequence,
     required this.buttonOptions,
-    required this.keyController,
     required this.onUpdate,
     required this.onDelete,
     required this.onAddKey,
@@ -22,7 +21,6 @@ class SequenceCard extends StatelessWidget {
   final int index;
   final ButtonSequenceModel sequence;
   final List<String> buttonOptions;
-  final TextEditingController keyController;
 
   final ValueChanged<ButtonSequenceModel> onUpdate;
   final VoidCallback onDelete;
@@ -184,7 +182,6 @@ class SequenceCard extends StatelessWidget {
 
           // Input
           SequenceKeyInput(
-            controller: keyController,
             onAdd: onAddKey,
           ),
         ],

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:pad_bind/data/models/button_sequence_model.dart';
+import 'package:pad_bind/data/models/controller_profile_model.dart';
 import '../../contracts/mapper_view_model.dart';
 
 /// Estado interno de BLoC. Se traduce a MapperViewState en el adaptador.
@@ -36,6 +37,8 @@ class MapperBlocState extends Equatable {
     String? pendingButtonCode,
     bool clearPendingButton = false,
     List<ButtonSequenceModel>? sequences,
+    List<ControllerProfileModel>? profiles,
+    String? activeProfileId,
   }) {
     return MapperBlocState(
       viewState: MapperViewState(
@@ -61,6 +64,8 @@ class MapperBlocState extends Equatable {
         precisionSensitivity: precisionSensitivity ?? viewState.precisionSensitivity,
         pendingButtonCode: pendingButtonCode ?? viewState.pendingButtonCode,
         sequences: sequences ?? viewState.sequences,
+        profiles: profiles ?? viewState.profiles,
+        activeProfileId: activeProfileId ?? viewState.activeProfileId,
       ),
     );
   }
@@ -89,5 +94,7 @@ class MapperBlocState extends Equatable {
         viewState.precisionSensitivity,
         viewState.pendingButtonCode,
         viewState.sequences,
+        viewState.profiles,
+        viewState.activeProfileId,
       ];
 }

@@ -86,6 +86,8 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       emit(state.copyWith(bindings: updated, hasUnsavedChanges: true));
     });
 
+    on<ProfileEntryTriggerChanged>(_onProfileEntryTriggerChanged);
+
     _startPolling();
   }
 
@@ -436,7 +438,32 @@ class MapperBloc extends Bloc<MapperEvent, MapperBlocState> {
       precisionTriggerKey: p.precisionTriggerKey,
       precisionSensitivity: p.precisionSensitivity,
       sequences: p.sequences,
+      profiles: List<ControllerProfileModel>.unmodifiable(_profileStore.profiles),
+      activeProfileId: p.id,
     ));
+  }
+
+
+
+  /// Maneja el cambio del trigger de entrada de un perfil.
+  void _onProfileEntryTriggerChanged(
+    ProfileEntryTriggerChanged event,
+    Emitter<MapperBlocState> emit,
+  ) {
+    final updated = _profileStore.updateEntryTrigger(
+      event.profileId,
+      event.trigger,
+    );
+    if (updated == null) return;
+
+    emit(
+      state.copyWith(
+        profiles: List<ControllerProfileModel>.unmodifiable(
+          _profileStore.profiles,
+        ),
+        hasUnsavedChanges: true,
+      ),
+    );
   }
 
   @override

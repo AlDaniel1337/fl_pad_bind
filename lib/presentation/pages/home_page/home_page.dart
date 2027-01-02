@@ -240,6 +240,11 @@ class _HomePageState extends State<HomePage> {
 
       sequences: widget.state.sequences,
       onSequencesChanged: widget.callbacks.onSequencesChanged,
+      profiles: widget.state.profiles,
+      activeProfileId: widget.state.activeProfileId,
+      onEntryTriggerChanged: widget.callbacks.onEntryTriggerChanged,
+
+      
     );
   }
 
