@@ -7,7 +7,6 @@ import 'package:pad_bind/presentation/widgets/advanced_settings_dialog/advanced_
 import 'package:pad_bind/presentation/widgets/confirm_action_dialog.dart';
 import 'package:pad_bind/presentation/widgets/custom_outline_button.dart';
 import 'package:pad_bind/presentation/widgets/mouse_action_picker_dialog.dart';
-import 'package:pad_bind/presentation/widgets/sequences_dialog/sequences_tab.dart';
 
 class TopBar extends StatelessWidget {
 
